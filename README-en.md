@@ -17,6 +17,7 @@
 * Delete context menu entries
 * Navigate menus in the registry or File Explorer
 * Add custom menu items and commands
+* Windows 11 menu setting: switch between the Windows 11 new context menu and the classic context menu
 
 ## Supported systems and features
 * Windows 10, 11

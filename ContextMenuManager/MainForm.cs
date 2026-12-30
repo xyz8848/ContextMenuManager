@@ -45,7 +45,7 @@ namespace ContextMenuManager
 
         private Control[] MainControls => new Control[]
         {
-            shellList, shellNewList, sendToList, openWithList, winXList,
+            shellList, shellNewList, sendToList, openWithList, winXList, win11MenuBox,
             enhanceMenusList, detailedEditList, guidBlockedList, iEList,
             appSettingBox, languagesBox, dictionariesBox, aboutMeBox, donateBox
         };
@@ -55,6 +55,7 @@ namespace ContextMenuManager
         readonly SendToList sendToList = new SendToList();
         readonly OpenWithList openWithList = new OpenWithList();
         readonly WinXList winXList = new WinXList();
+        readonly Win11MenuBox win11MenuBox = new Win11MenuBox();
 
         readonly EnhanceMenusList enhanceMenusList = new EnhanceMenusList();
         readonly DetailedEditList detailedEditList = new DetailedEditList();
@@ -134,7 +135,7 @@ namespace ContextMenuManager
             AppString.StatusBar.MenuAnalysis
         };
 
-        static readonly string[] OtherRuleItems =
+        static readonly string[] OtherRuleItems = AppendWin11Menu(new[]
         {
             AppString.SideBar.EnhanceMenu,
             AppString.SideBar.DetailedEdit,
@@ -145,8 +146,8 @@ namespace ContextMenuManager
             null,
             AppString.SideBar.GuidBlocked,
             AppString.SideBar.IEMenu
-        };
-        static readonly string[] OtherRuleItemInfos =
+        }, AppString.SideBar.Win11Menu);
+        static readonly string[] OtherRuleItemInfos = AppendWin11Menu(new[]
         {
             AppString.StatusBar.EnhanceMenu,
             AppString.StatusBar.DetailedEdit,
@@ -157,7 +158,18 @@ namespace ContextMenuManager
             null,
             AppString.StatusBar.GuidBlocked,
             AppString.StatusBar.IEMenu
-        };
+        }, AppString.StatusBar.Win11Menu);
+
+        private static string[] AppendWin11Menu(string[] items, string name)
+        {
+            if(!Win11Menu.IsSupported) return items;
+            List<string> list = items.ToList();
+            list.Add(null);
+            list.Add(name);
+            return list.ToArray();
+        }
+
+        static readonly int Win11MenuIndex = Win11Menu.IsSupported ? OtherRuleItems.Length - 1 : -1;
 
         static readonly string[] AboutItems =
         {
@@ -348,6 +360,10 @@ namespace ContextMenuManager
 
         private void SwitchOtherRuleItem()
         {
+            if(SideBar.SelectedIndex == Win11MenuIndex)
+            {
+                win11MenuBox.LoadItems(); win11MenuBox.Visible = true; return;
+            }
             switch(SideBar.SelectedIndex)
             {
                 case 0:
