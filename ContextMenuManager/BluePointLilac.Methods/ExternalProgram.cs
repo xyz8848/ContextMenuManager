@@ -159,9 +159,9 @@ namespace BluePointLilac.Methods
         /// <summary>重启Explorer</summary>
         public static void RestartExplorer()
         {
+            //有些系统有tskill.exe可以直接调用tskill explorer命令
             using(Process process = new Process())
             {
-                //有些系统有tskill.exe可以直接调用tskill explorer命令
                 process.StartInfo = new ProcessStartInfo
                 {
                     FileName = "taskkill.exe",
@@ -170,9 +170,9 @@ namespace BluePointLilac.Methods
                 };
                 process.Start();
                 process.WaitForExit();
-                process.StartInfo = new ProcessStartInfo("explorer.exe");
-                process.Start();
             }
+            //.NET Core及更高版本不允许在已启动的Process上重新设置StartInfo，需新建Process
+            Process.Start(new ProcessStartInfo("explorer.exe"));
         }
 
         /// <summary>调用默认浏览器打开指定网址</summary>
