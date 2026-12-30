@@ -3,6 +3,8 @@ using System;
 using System.Diagnostics;
 using System.Drawing;
 using System.IO;
+using System.Threading;
+using System.Threading.Tasks;
 using System.Windows.Forms;
 
 namespace BluePointLilac.Controls
@@ -28,6 +30,8 @@ namespace BluePointLilac.Controls
 
         sealed class DownloadForm : Form
         {
+            private readonly CancellationTokenSource cts = new CancellationTokenSource();
+
             public DownloadForm()
             {
                 this.SuspendLayout();
@@ -36,7 +40,7 @@ namespace BluePointLilac.Controls
                 this.MinimizeBox = this.MaximizeBox = this.ShowInTaskbar = false;
                 this.Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath);
                 this.Controls.AddRange(new Control[] { pgbDownload, btnCancel });
-                this.Load += (sender, e) => DownloadFile(Url, FilePath);
+                this.Load += async (sender, e) => await DownloadFileAsync(Url, FilePath);
                 this.InitializeComponents();
                 this.ResumeLayout();
             }
@@ -46,9 +50,9 @@ namespace BluePointLilac.Controls
                 Width = 200.DpiZoom(),
                 Maximum = 100
             };
+
             readonly Button btnCancel = new Button
             {
-                DialogResult = DialogResult.Cancel,
                 Text = ResourceString.Cancel,
                 AutoSize = true
             };
@@ -58,6 +62,11 @@ namespace BluePointLilac.Controls
 
             private void InitializeComponents()
             {
+                btnCancel.Click += (sender, e) =>
+                {
+                    btnCancel.Enabled = false;
+                    cts.Cancel();
+                };
                 int a = 20.DpiZoom();
                 pgbDownload.Left = pgbDownload.Top = btnCancel.Top = a;
                 pgbDownload.Height = btnCancel.Height;
@@ -65,35 +74,51 @@ namespace BluePointLilac.Controls
                 this.ClientSize = new Size(btnCancel.Right + a, btnCancel.Bottom + a);
             }
 
-            private void DownloadFile(string url, string filePath)
+            private async Task DownloadFileAsync(string url, string filePath)
             {
                 try
                 {
+                    Progress<int> progress = new Progress<int>(value =>
+                    {
+                        if(this.IsDisposed) return;
+                        this.Text = $"Downloading: {value}%";
+                        pgbDownload.Value = Math.Min(value, pgbDownload.Maximum);
+                    });
                     using(UAWebClient client = new UAWebClient())
                     {
-                        client.DownloadProgressChanged += (sender, e) =>
-                        {
-                            int value = e.ProgressPercentage;
-                            this.Text = $"Downloading: {value}%";
-                            pgbDownload.Value = value;
-                            if(this.DialogResult == DialogResult.Cancel)
-                            {
-                                client.CancelAsync();
-                                File.Delete(FilePath);
-                            }
-                        };
-                        client.DownloadFileCompleted += (sender, e) =>
-                        {
-                            this.DialogResult = DialogResult.OK;
-                        };
-                        client.DownloadFileAsync(new Uri(url), filePath);
+                        await client.DownloadFileAsync(url, filePath, progress, cts.Token);
                     }
+                    if(this.IsDisposed) return;
+                    this.DialogResult = DialogResult.OK;
+                    this.Close();
+                }
+                catch(OperationCanceledException)
+                {
+                    TryDelete(filePath);
+                    if(this.IsDisposed) return;
+                    this.DialogResult = DialogResult.Cancel;
+                    this.Close();
                 }
                 catch(Exception e)
                 {
-                    MessageBox.Show(e.Message, this.Text, MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    TryDelete(filePath);
+                    if(this.IsDisposed) return;
+                    MessageBox.Show(this, e.Message, this.Text, MessageBoxButtons.OK, MessageBoxIcon.Warning);
                     this.DialogResult = DialogResult.Cancel;
+                    this.Close();
                 }
+            }
+
+            private static void TryDelete(string filePath)
+            {
+                try { if(File.Exists(filePath)) File.Delete(filePath); }
+                catch { }
+            }
+
+            protected override void OnFormClosed(FormClosedEventArgs e)
+            {
+                cts.Cancel();
+                base.OnFormClosed(e);
             }
 
             protected override void OnLoad(EventArgs e)

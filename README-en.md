@@ -7,8 +7,9 @@
 ## Download the binary
 * [Github Releases][GitHub Releases] or [Gitee Releases][Gitee Releases]
 * Download the zip file (recommended) or the exe file in the Assets list
-* About .NET versions: the .NET 3.5 and .NET 4.0 both are compatible with Windows Vista, 7, 8, 8.1, 10.
- Win7 comes with .NET 3.5, Win8, 8.1, 10 come with .NET 4.0 and up. Vista does not come with .NET 3.5 or 4.0. <br> You may need to install the appropriate [.NET Framework Runtime Library][.NET Framework Runtime Library].
+* About .NET versions: this project has been refactored to .NET 10 (Windows Forms). Windows 10 / 11 and the matching [.NET 10 Desktop Runtime][.NET Desktop Runtime] are required. <br>
+ You can also publish a self-contained build: `dotnet publish ContextMenuManager\ContextMenuManager.csproj -c Release -r win-x64 --self-contained true`
+* Build from source: with the .NET 10 SDK installed, run `dotnet build ContextMenuManager.sln -c Release`
 
 ## Key features
 * Enable and disable context menu options for files, folders, submenus (e.g. open, send to), Internet Explorer, and Win+X
@@ -18,7 +19,7 @@
 * Add custom menu items and commands
 
 ## Supported systems and features
-* Windows Vista, 7, 8, 8.1, 10
+* Windows 10, 11
 * 32 and 64 bit operating systems
 * Support for display scaling, optimal at 150% DPI
 * localization support: contributions are welcome
@@ -59,4 +60,4 @@ This program is completely free of charge; if you find this program useful, you 
   [PcMoe]: http://www.pcmoe.net
   [Bilibili]: https://space.bilibili.com/34492771
   [Donate]: ContextMenuManager/Properties/Resources/Images/Donate.png
-  [.NET Framework Runtime Library]: https://dotnet.microsoft.com/download/dotnet-framework
+  [.NET Desktop Runtime]: https://dotnet.microsoft.com/download/dotnet/10.0

@@ -9,9 +9,9 @@
   [GitHub Releases][GitHub Releases]<br>
   [Gitee Releases][Gitee Releases]<br>
 * 下载说明：在Assets文件列表里面下载zip（建议）或者直接下载exe
-* .NET版本说明：程序分为.NET3.5版和.NET4.0版，均适用于Win10、8.1、8、7、Vista系统<br>
-  win7自带.NET3.5，win8、win8.1、win10自带.NET4.0以上版本，Vista系统既不自带.NET3.5也不自带4.0以上版本<br>
-  自带.NET可直接运行程序，不自带则需要安装对应版本的[.NET Framework运行库][.NET Framework]
+* 运行环境：项目已重构为 .NET 10（Windows Forms），需要 Windows 10 / 11，并安装对应架构的 [.NET 10 Desktop Runtime][.NET Desktop Runtime]<br>
+  也可以自行发布为自包含程序：`dotnet publish ContextMenuManager\ContextMenuManager.csproj -c Release -r win-x64 --self-contained true`
+* 源码构建：安装 .NET 10 SDK 后执行 `dotnet build ContextMenuManager.sln -c Release`
 
 ## 主要功能
 * 启用或禁用文件、文件夹、新建、发送到、打开方式、自定义文件格式、IE浏览器、WinX等右键菜单项目
@@ -19,7 +19,7 @@
 * 对上述场景右键菜单自定义添加项目，自定义菜单命令
 
 ## 兼容性能
-* 适用于Win10、8.1、8、7、Vista
+* 适用于 Windows 10、11
 * 适用于 64bit、32bit CPU 操作系统
 * 适用于高分屏，最佳显示缩放比为150%
 * 程序支持国际化多语言显示，欢迎为此程序制作语言字典
@@ -62,7 +62,7 @@
   [Latest]: https://github.com/BluePointLilac/ContextMenuManager/releases/latest
   [GitHub Releases]: https://github.com/BluePointLilac/ContextMenuManager/releases
   [Gitee Releases]: https://gitee.com/BluePointLilac/ContextMenuManager/releases
-  [.NET Framework]:https://dotnet.microsoft.com/download/dotnet-framework
+  [.NET Desktop Runtime]: https://dotnet.microsoft.com/download/dotnet/10.0
   [EasyIcon]: https://www.easyicon.net/1208132-mouse_icon.html
   [AppIcon]: ContextMenuManager/Properties/AppIcon.ico
   [AppImage]: ContextMenuManager/Properties/Resources/Images

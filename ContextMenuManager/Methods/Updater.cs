@@ -2,6 +2,7 @@
 using BluePointLilac.Methods;
 using System;
 using System.IO;
+using System.Threading.Tasks;
 using System.Windows.Forms;
 using System.Xml;
 
@@ -17,7 +18,7 @@ namespace ContextMenuManager.Methods
             //如果上次检测更新时间加上时间间隔早于或等于今天以前就进行更新操作
             DateTime time = AppConfig.LastCheckUpdateTime.AddDays(day);
             //time = DateTime.Today;//测试用
-            if(time <= DateTime.Today) new Action<bool>(Update).BeginInvoke(false, null, null);
+            if(time <= DateTime.Today) Task.Run(() => Update(false));
         }
 
         /// <summary>更新程序以及程序字典</summary>
@@ -53,7 +54,7 @@ namespace ContextMenuManager.Methods
                 Version webVer = new Version(tagNameXN.InnerText);
                 Version appVer = new Version(Application.ProductVersion);
 #if DEBUG
-            appVer = new Version(0, 0, 0, 0);//测试用
+                appVer = new Version(0, 0, 0, 0);//测试用
 #endif
                 if(appVer >= webVer)
                 {
@@ -65,10 +66,11 @@ namespace ContextMenuManager.Methods
                     XmlNode bodyXN = root.SelectSingleNode("body");
                     string info = AppString.Message.UpdateInfo.Replace("%v1", appVer.ToString()).Replace("%v2", webVer.ToString());
                     info += "\r\n\r\n" + MachinedInfo(bodyXN.InnerText);
-                    if(MessageBox.Show(info, AppString.General.AppName, 
+                    if(MessageBox.Show(info, AppString.General.AppName,
                         MessageBoxButtons.YesNo, MessageBoxIcon.Question) == DialogResult.Yes)
                     {
-                        string netVer = Environment.Version > new Version(4, 0) ? "4.0" : "3.5";
+                        //优先选择 .NET 10 版本的程序包
+                        const string netVer = "net10";
                         XmlNode assetsXN = root.SelectSingleNode("assets");
                         foreach(XmlNode itemXN in assetsXN.SelectNodes("item"))
                         {
@@ -88,8 +90,12 @@ namespace ContextMenuManager.Methods
                                         SingleInstance.Restart(null, dlg.FilePath);
                                     }
                                 }
+                                return;
                             }
                         }
+                        //未找到对应版本时打开下载页面，避免下载到不兼容的旧版本程序
+                        url = AppConfig.RequestUseGithub ? AppConfig.GithubLatest : AppConfig.GiteeReleases;
+                        ExternalProgram.OpenWebUrl(url);
                     }
                 }
             }
@@ -104,13 +110,12 @@ namespace ContextMenuManager.Methods
             void WriteFiles(string dirName, out string succeeded, out string failed)
             {
                 succeeded = failed = "";
-                foreach(string filePath in filePaths)
+                using(UAWebClient client = new UAWebClient())
                 {
-                    using(UAWebClient client = new UAWebClient())
+                    foreach(string filePath in filePaths)
                     {
                         string fileUrl = $"{dirUrl}/{Path.GetFileName(filePath)}";
-                        var func = new Func<string, string, bool>(client.WebStringToFile);
-                        bool flag = func.EndInvoke(func.BeginInvoke(filePath, fileUrl, null, null));
+                        bool flag = client.WebStringToFile(filePath, fileUrl);
                         string item = "\r\n ● " + Path.GetFileName(filePath);
                         if(flag) succeeded += item;
                         else failed += item;

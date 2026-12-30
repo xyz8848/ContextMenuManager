@@ -5,14 +5,14 @@ using System.Windows.Forms;
 
 namespace ContextMenuManager
 {
-    //兼容.Net3.5和.Net4.0，兼容Vista - Win11
+    //适用于 .NET 10 (Windows Forms)，兼容 Windows 10/11
     static class Program
     {
         [STAThread]
         static void Main()
         {
-            Application.EnableVisualStyles();
-            Application.SetCompatibleTextRenderingDefault(false);
+            //由 SDK 生成：启用视觉样式、设置文本渲染模式、DPI 感知模式与默认字体
+            ApplicationConfiguration.Initialize();
             if(SingleInstance.IsRunning()) return;
             AppString.LoadStrings();
             Updater.PeriodicUpdate();

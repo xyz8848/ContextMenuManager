@@ -1,4 +1,5 @@
 ﻿using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Text;
@@ -9,6 +10,12 @@ namespace BluePointLilac.Methods
      * 代码参考：https://www.cnblogs.com/guyun/p/4262587.html (Napoléon)*/
     public static class EncodingType
     {
+        static EncodingType()
+        {
+            //注册 GBK 等系统代码页，供无 BOM 的非 UTF-8 文本回退使用
+            Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
+        }
+
         /// <summary>各种带BOM的编码BOM值</summary>
         private static readonly Dictionary<byte[], Encoding> EncodingBomBytes = new Dictionary<byte[], Encoding>
         {
@@ -16,9 +23,21 @@ namespace BluePointLilac.Methods
             { new byte[] { 0xFF, 0xFE, 0x00, 0x00 }, Encoding.UTF32 },                  //UTF-32LE      FF FE 00 00
             { new byte[] { 0xFF, 0xFE }, Encoding.Unicode },                            //UTF-16LE      FF FE
             { new byte[] { 0xFE, 0xFF }, Encoding.BigEndianUnicode },                   //UTF-16BE      FE FF
-            { new byte[] { 0x2B, 0x2F, 0x76 }, Encoding.UTF7 },                         //UTF-7         2B 2F 76
             { new byte[] { 0x00, 0x00, 0xFE, 0xFF }, new UTF32Encoding(true, true) },   //UTF-32BE      00 00 FE FF
         };
+
+        /// <summary>获取系统默认 ANSI 编码（.NET Core 中 Encoding.Default 恒为 UTF-8）</summary>
+        private static Encoding GetAnsiEncoding()
+        {
+            try
+            {
+                return Encoding.GetEncoding(CultureInfo.CurrentCulture.TextInfo.ANSICodePage);
+            }
+            catch
+            {
+                return Encoding.UTF8;
+            }
+        }
 
         /// <summary>获取给定的文件的编码类型</summary> 
         /// <param name=“filePath“>文件路径</param> 
@@ -34,7 +53,7 @@ namespace BluePointLilac.Methods
                 if(flag) return kv.Value;
             }
             if(IsUTF8Bytes(fs)) return Encoding.UTF8; //不带BOM的UTF-8
-            return Encoding.Default;
+            return GetAnsiEncoding();
         }
 
         /// <summary>判断是否是不带 BOM 的 UTF8 格式</summary> 
