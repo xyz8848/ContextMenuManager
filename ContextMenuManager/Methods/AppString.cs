@@ -278,6 +278,8 @@ namespace ContextMenuManager.Methods
             public static string DropOrSelectObject { get; set; }
             public static string ImmediatelyCheck { get; set; }
             public static string Win11ClassicMenu { get; set; }
+            public static string Win11NewMenuItems { get; set; }
+            public static string Win11NewMenuItem { get; set; }
         }
 
         /// <summary>其他文本</summary>
@@ -326,6 +328,8 @@ namespace ContextMenuManager.Methods
             public static string Win11ClassicMenu { get; set; }
             public static string Win11CurrentClassic { get; set; }
             public static string Win11CurrentNew { get; set; }
+            public static string Win11NewMenuItems { get; set; }
+            public static string Win11NoNewMenuItems { get; set; }
             public static string ShowFilePath { get; set; }
             public static string OpenMoreRegedit { get; set; }
             public static string OpenMoreExplorer { get; set; }
