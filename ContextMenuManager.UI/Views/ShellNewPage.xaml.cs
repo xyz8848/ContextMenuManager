@@ -188,7 +188,8 @@ namespace ContextMenuManager.UI.Views
                 });
                 if(webError != null)
                 {
-                    await AppDialog.AlertAsync(AppString.Message.WebDataReadFailed + "\r\n" + webError);
+                    string msg = AppString.Message.WebDataReadFailed + "\r\n" + webError + "\r\n" + AppString.Message.AddNullFileAnyway;
+                    if(!await AppDialog.ConfirmAsync(msg)) return;
                 }
 
                 List<string> order = CurrentOrder();

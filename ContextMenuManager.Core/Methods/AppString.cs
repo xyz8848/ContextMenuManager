@@ -271,6 +271,7 @@ namespace ContextMenuManager.Methods
             public static string RestoreDefault { get; set; }
             public static string DeleteGroup { get; set; }
             public static string WebDataReadFailed { get; set; }
+            public static string AddNullFileAnyway { get; set; }
             public static string OperationFailed { get; set; }
             public static string UpdateDataInvalid { get; set; }
             public static string OpenWebUrl { get; set; }

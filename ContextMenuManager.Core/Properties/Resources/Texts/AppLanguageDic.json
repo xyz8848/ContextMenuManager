@@ -204,6 +204,7 @@
       "GoToDownload": "Download",
       "VersionIsLatest": "The current version is the latest.",
       "WebDataReadFailed": "Failed to fetch data from the Internet.",
+      "AddNullFileAnyway": "Add this item as an empty file (NullFile) anyway?",
       "OperationFailed": "Operation failed:\r\n%v1",
       "UpdateDataInvalid": "The update data is malformed; the latest version could not be read!",
       "OpenWebUrl": "Open the URL?",
