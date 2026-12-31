@@ -124,7 +124,9 @@ namespace ContextMenuManager.UI
         private async void OnNavigateRequested(string key)
         {
             NavItem item = groups.SelectMany(g => g.Items).FirstOrDefault(i => !i.IsSpacer && i.Key == key);
-            if(item != null) await SelectAsync(item);
+            if(item == null) return;
+            //刷新按钮等场景：目标就是当前页时必须强制重载，否则会被"已选中"短路
+            await SelectAsync(item, forceReload: ReferenceEquals(selectedItem, item));
         }
 
         private void OnRestartRequested()
@@ -180,9 +182,13 @@ namespace ContextMenuManager.UI
             }
         }
 
-        private async Task SelectAsync(NavItem item)
+        private async Task SelectAsync(NavItem item, bool forceReload = false)
         {
-            if(ReferenceEquals(selectedItem, item)) return;
+            if(ReferenceEquals(selectedItem, item))
+            {
+                if(forceReload) await ShowPageAsync(item);
+                return;
+            }
             if(selectedItem != null)
             {
                 selectedItem.IsSelected = false;
