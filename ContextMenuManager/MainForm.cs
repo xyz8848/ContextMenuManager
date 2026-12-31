@@ -65,7 +65,7 @@ namespace ContextMenuManager
         {
             shellList, shellNewList, sendToList, openWithList, winXList, win11MenuBox,
             enhanceMenusList, detailedEditList, guidBlockedList, iEList,
-            appSettingBox, languagesBox, dictionariesBox, aboutMeBox, donateBox
+            appSettingBox, languagesBox, dictionariesBox, aboutMeBox
         };
 
         readonly ShellList shellList = new ShellList();
@@ -84,7 +84,6 @@ namespace ContextMenuManager
         readonly LanguagesBox languagesBox = new LanguagesBox();
         readonly DictionariesBox dictionariesBox = new DictionariesBox();
         readonly ReadOnlyRichTextBox aboutMeBox = new ReadOnlyRichTextBox();
-        readonly DonateBox donateBox = new DonateBox();
         readonly ExplorerRestarter explorerRestarter = new ExplorerRestarter();
 
         static readonly string[] ClassicItems =
@@ -195,8 +194,7 @@ namespace ContextMenuManager
             AppString.SideBar.AppSetting,
             AppString.SideBar.AppLanguage,
             AppString.SideBar.Dictionaries,
-            AppString.SideBar.AboutApp,
-            AppString.SideBar.Donate
+            AppString.SideBar.AboutApp
         };
 
         static readonly string[] SettingItems =
@@ -450,8 +448,6 @@ namespace ContextMenuManager
                 case 3:
                     if(aboutMeBox.TextLength == 0) aboutMeBox.LoadIni(AppString.Other.AboutApp);
                     aboutMeBox.Visible = true; break;
-                case 4:
-                    donateBox.Visible = true; break;
             }
         }
 

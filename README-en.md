@@ -47,10 +47,6 @@
 * My Bilibili page: [蓝点lilac][Bilibili]（Follow me!）
 * My e-mail: 1617859183@qq.com
 
-## Donations
-This program is completely free of charge; if you find this program useful, you can donate in yuan by scanning the QR codes below（WeChat, Alipay, QQ) 
-<br>Any amount is welcome，thank you for your understanding and support! Please also don't forget to star this repo (It means a lot to me!）<br>[Donate List](Donate.md)<br>![][Donate]
-
   [EasyIcon]: https://www.easyicon.net/1208132-mouse_icon.html
   [AppIcon]: ContextMenuManager/Properties/AppIcon.ico
   [AppImage]: ContextMenuManager/Properties/Resources/Images
@@ -60,5 +56,4 @@ This program is completely free of charge; if you find this program useful, you 
   [Gitee Releases]: https://gitee.com/BluePointLilac/ContextMenuManager/releases
   [PcMoe]: http://www.pcmoe.net
   [Bilibili]: https://space.bilibili.com/34492771
-  [Donate]: ContextMenuManager/Properties/Resources/Images/Donate.png
   [.NET Desktop Runtime]: https://dotnet.microsoft.com/download/dotnet/10.0
