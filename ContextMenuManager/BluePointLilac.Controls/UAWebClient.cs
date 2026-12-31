@@ -4,8 +4,6 @@ using System.Net;
 using System.Net.Http;
 using System.Text;
 using System.Text.Json;
-using System.Threading;
-using System.Threading.Tasks;
 using System.Xml;
 
 namespace BluePointLilac.Controls
@@ -76,39 +74,6 @@ namespace BluePointLilac.Controls
             bool flag = contents != null;
             if(flag) File.WriteAllText(filePath, contents, Encoding.Unicode);
             return flag;
-        }
-
-        /// <summary>异步下载文件并报告进度</summary>
-        public async Task DownloadFileAsync(string url, string filePath, IProgress<int> progress,
-            CancellationToken cancellationToken = default)
-        {
-            using(HttpResponseMessage response = await Client.GetAsync(url,
-                HttpCompletionOption.ResponseHeadersRead, cancellationToken).ConfigureAwait(false))
-            {
-                response.EnsureSuccessStatusCode();
-                long? total = response.Content.Headers.ContentLength;
-                using(Stream stream = await response.Content.ReadAsStreamAsync(cancellationToken).ConfigureAwait(false))
-                using(FileStream fs = new FileStream(filePath, FileMode.Create, FileAccess.Write,
-                    FileShare.None, 81920, true))
-                {
-                    byte[] buffer = new byte[81920];
-                    long received = 0;
-                    int read;
-                    while((read = await stream.ReadAsync(buffer.AsMemory(0, buffer.Length),
-                        cancellationToken).ConfigureAwait(false)) > 0)
-                    {
-                        await fs.WriteAsync(buffer.AsMemory(0, read),
-                            cancellationToken).ConfigureAwait(false);
-                        received += read;
-                        if(total > 0)
-                        {
-                            int percentage = (int)Math.Min(100, received * 100 / total.Value);
-                            progress?.Report(percentage);
-                        }
-                    }
-                }
-                progress?.Report(100);
-            }
         }
 
         /// <summary>获取网页Json文本并加工为Xml</summary>

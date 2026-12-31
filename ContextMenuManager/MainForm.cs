@@ -25,7 +25,11 @@ namespace ContextMenuManager
             ToolBar.SelectedButtonChanged += (sender, e) => SwitchTab();
             SideBar.HoverIndexChanged += (sender, e) => ShowItemInfo();
             SideBar.SelectIndexChanged += (sender, e) => SwitchItem();
-            this.Shown += (sender, e) => FirstRunDownloadLanguage();
+            this.Shown += (sender, e) =>
+            {
+                FirstRunDownloadLanguage();
+                Updater.PeriodicUpdate();
+            };
             this.FormClosing += (sender, e) => CloseMainForm();
             HoveredToShowItemPath();
             DragDropToAnalysis();

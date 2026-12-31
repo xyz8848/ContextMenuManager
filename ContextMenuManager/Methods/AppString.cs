@@ -244,8 +244,7 @@ namespace ContextMenuManager.Methods
             public static string SelectRegPath { get; set; }
             public static string RestartApp { get; set; }
             public static string UpdateInfo { get; set; }
-            public static string UpdateSucceeded { get; set; }
-            public static string DicUpdateSucceeded { get; set; }
+            public static string GoToDownload { get; set; }
             public static string FileNotExists { get; set; }
             public static string FolderNotExists { get; set; }
             public static string VersionIsLatest { get; set; }
@@ -317,7 +316,6 @@ namespace ContextMenuManager.Methods
             public static string OnceAMonth { get; set; }
             public static string OnceASeason { get; set; }
             public static string NeverCheck { get; set; }
-            public static string SetRequestRepo { get; set; }
             public static string ProtectOpenItem { get; set; }
             public static string WebSearchEngine { get; set; }
             public static string CustomEngine { get; set; }

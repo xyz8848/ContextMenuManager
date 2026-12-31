@@ -203,8 +203,7 @@ namespace ContextMenuManager.Controls
         {
             using(UAWebClient client = new UAWebClient())
             {
-                string apiUrl = AppConfig.RequestUseGithub ? AppConfig.GithubLangsApi : AppConfig.GiteeLangsApi;
-                XmlDocument doc = client.GetWebJsonToXml(apiUrl);
+                XmlDocument doc = client.GetWebJsonToXml(AppConfig.GithubLangsApi);
                 if(doc == null)
                 {
                     AppMessageBox.Show(AppString.Message.WebDataReadFailed);
@@ -233,8 +232,7 @@ namespace ContextMenuManager.Controls
                     {
                         string fileName = $"{dlg.Selected}.ini";
                         string filePath = $@"{AppConfig.LangsDir}\{fileName}";
-                        string dirUrl = AppConfig.RequestUseGithub ? AppConfig.GithubLangsRawDir : AppConfig.GiteeLangsRawDir;
-                        string fileUrl = $"{dirUrl}/{fileName}";
+                        string fileUrl = $"{AppConfig.GithubLangsRawDir}/{fileName}";
                         bool flag = client.WebStringToFile(filePath, fileUrl);
                         if(!flag)
                         {

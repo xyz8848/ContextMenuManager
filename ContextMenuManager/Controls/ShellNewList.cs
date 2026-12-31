@@ -192,10 +192,9 @@ namespace ContextMenuManager.Controls
 
         private static byte[] GetWebShellNewData(string extension)
         {
-            string apiUrl = AppConfig.RequestUseGithub ? AppConfig.GithubShellNewApi : AppConfig.GiteeShellNewApi;
             using(UAWebClient client = new UAWebClient())
             {
-                XmlDocument doc = client.GetWebJsonToXml(apiUrl);
+                XmlDocument doc = client.GetWebJsonToXml(AppConfig.GithubShellNewApi);
                 if(doc == null) return null;
                 foreach(XmlNode node in doc.FirstChild.ChildNodes)
                 {
@@ -205,8 +204,7 @@ namespace ContextMenuManager.Controls
                     {
                         try
                         {
-                            string dirUrl = AppConfig.RequestUseGithub ? AppConfig.GithubShellNewRawDir : AppConfig.GiteeShellNewRawDir;
-                            string fileUrl = $"{dirUrl}/{nameXN.InnerText}";
+                            string fileUrl = $"{AppConfig.GithubShellNewRawDir}/{nameXN.InnerText}";
                             return client.DownloadData(fileUrl);
                         }
                         catch { return null; }

@@ -18,21 +18,13 @@ namespace ContextMenuManager.Methods
             LoadLanguage();
         }
 
-        public const string GithubLatest = "https://github.com/BluePointLilac/ContextMenuManager/releases/latest";
-        public const string GithubLatestApi = "https://api.github.com/repos/BluePointLilac/ContextMenuManager/releases/latest";
-        public const string GithubLangsApi = "https://api.github.com/repos/BluePointLilac/ContextMenuManager/contents/languages";
-        public const string GithubLangsRawDir = "https://raw.githubusercontent.com/BluePointLilac/ContextMenuManager/master/languages";
-        public const string GithubShellNewApi = "https://api.github.com/repos/BluePointLilac/ContextMenuManager/contents/ContextMenuManager/Properties/Resources/ShellNew";
-        public const string GithubShellNewRawDir = "https://raw.githubusercontent.com/BluePointLilac/ContextMenuManager/master/ContextMenuManager/Properties/Resources/ShellNew";
-        public const string GithubTexts = "https://raw.githubusercontent.com/BluePointLilac/ContextMenuManager/master/ContextMenuManager/Properties/Resources/Texts";
-
-        public const string GiteeReleases = "https://gitee.com/BluePointLilac/ContextMenuManager/releases";
-        public const string GiteeLatestApi = "https://gitee.com/api/v5/repos/BluePointLilac/ContextMenuManager/releases/latest";
-        public const string GiteeLangsApi = "https://gitee.com/api/v5/repos/BluePointLilac/ContextMenuManager/contents/languages";
-        public const string GiteeLangsRawDir = "https://gitee.com/BluePointLilac/ContextMenuManager/raw/master/languages";
-        public const string GiteeShellNewApi = "https://gitee.com/api/v5/repos/BluePointLilac/ContextMenuManager/contents/ContextMenuManager/Properties/Resources/ShellNew";
-        public const string GiteeShellNewRawDir = "https://gitee.com/BluePointLilac/ContextMenuManager/raw/master/ContextMenuManager/Properties/Resources/ShellNew";
-        public const string GiteeTexts = "https://gitee.com/BluePointLilac/ContextMenuManager/raw/master/ContextMenuManager/Properties/Resources/Texts";
+        public const string GithubRepo = "https://github.com/xyz8848/ContextMenuManager";
+        public const string GithubLatest = GithubRepo + "/releases/latest";
+        public const string GithubLatestApi = "https://api.github.com/repos/xyz8848/ContextMenuManager/releases/latest";
+        public const string GithubLangsApi = "https://api.github.com/repos/xyz8848/ContextMenuManager/contents/languages";
+        public const string GithubLangsRawDir = "https://raw.githubusercontent.com/xyz8848/ContextMenuManager/main/languages";
+        public const string GithubShellNewApi = "https://api.github.com/repos/xyz8848/ContextMenuManager/contents/ContextMenuManager/Properties/Resources/ShellNew";
+        public const string GithubShellNewRawDir = "https://raw.githubusercontent.com/xyz8848/ContextMenuManager/main/ContextMenuManager/Properties/Resources/ShellNew";
 
         public static readonly string AppConfigDir = $@"{Application.StartupPath}\Config";
         public static readonly string AppDataDir = Environment.ExpandEnvironmentVariables(@"%AppData%\ContextMenuManager");
@@ -223,18 +215,6 @@ namespace ContextMenuManager.Methods
         {
             get => GetGeneralValue("HideSysStoreItems") != "0";
             set => SetGeneralValue("HideSysStoreItems", value ? 1 : 0);
-        }
-
-        public static bool RequestUseGithub
-        {
-            get
-            {
-                string value = GetGeneralValue("RequestUseGithub");
-                if(!string.IsNullOrEmpty(value)) return value == "1";
-                if(CultureInfo.CurrentCulture.Name == "zh-CN") return false;
-                return true;
-            }
-            set => SetGeneralValue("RequestUseGithub", value ? 1 : 0);
         }
 
         public static int UpdateFrequency

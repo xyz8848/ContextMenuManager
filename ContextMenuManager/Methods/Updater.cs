@@ -1,7 +1,6 @@
 ﻿using BluePointLilac.Controls;
 using BluePointLilac.Methods;
 using System;
-using System.IO;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 using System.Xml;
@@ -18,134 +17,85 @@ namespace ContextMenuManager.Methods
             //如果上次检测更新时间加上时间间隔早于或等于今天以前就进行更新操作
             DateTime time = AppConfig.LastCheckUpdateTime.AddDays(day);
             //time = DateTime.Today;//测试用
-            if(time <= DateTime.Today) Task.Run(() => Update(false));
+            if(time > DateTime.Today) return;
+            AppConfig.LastCheckUpdateTime = DateTime.Today;
+            Form owner = Application.OpenForms.Count > 0 ? Application.OpenForms[0] : null;
+            Task.Run(() => CheckUpdate(false, owner));
         }
 
-        /// <summary>更新程序以及程序字典</summary>
-        /// <param name="isManual">是否为手动点击更新</param>
+        /// <summary>检查程序更新，检测到新版本后提醒用户前往浏览器下载</summary>
+        /// <param name="isManual">是否为手动点击检查更新</param>
         public static void Update(bool isManual)
         {
             AppConfig.LastCheckUpdateTime = DateTime.Today;
-            UpdateText(isManual);
-            UpdateApp(isManual);
+            CheckUpdate(isManual, null);
         }
 
-        /// <summary>更新程序</summary>
-        /// <param name="isManual">是否为手动点击更新</param>
-        private static void UpdateApp(bool isManual)
+        /// <summary>检查程序更新</summary>
+        /// <param name="isManual">是否为手动点击检查更新</param>
+        /// <param name="owner">用于在UI线程弹出提醒的主窗体</param>
+        private static void CheckUpdate(bool isManual, Form owner)
         {
+            string tagName;
+            string body;
             using(UAWebClient client = new UAWebClient())
             {
-                string url = AppConfig.RequestUseGithub ? AppConfig.GithubLatestApi : AppConfig.GiteeLatestApi;
-                XmlDocument doc = client.GetWebJsonToXml(url);
-                if(doc == null)
+                XmlDocument doc = client.GetWebJsonToXml(AppConfig.GithubLatestApi);
+                XmlNode root = doc?.FirstChild;
+                tagName = root?.SelectSingleNode("tag_name")?.InnerText;
+                body = root?.SelectSingleNode("body")?.InnerText;
+            }
+
+            if(string.IsNullOrWhiteSpace(tagName))
+            {
+                if(isManual)
                 {
-                    if(isManual)
+                    RunOnUi(owner, () =>
                     {
                         if(AppMessageBox.Show(AppString.Message.WebDataReadFailed + "\r\n"
                             + AppString.Message.OpenWebUrl, MessageBoxButtons.OKCancel) != DialogResult.OK) return;
-                        url = AppConfig.RequestUseGithub ? AppConfig.GithubLatest : AppConfig.GiteeReleases;
-                        ExternalProgram.OpenWebUrl(url);
-                    }
-                    return;
+                        ExternalProgram.OpenWebUrl(AppConfig.GithubLatest);
+                    });
                 }
-                XmlNode root = doc.FirstChild;
-                XmlNode tagNameXN = root.SelectSingleNode("tag_name");
-                Version webVer = new Version(tagNameXN.InnerText);
-                Version appVer = new Version(Application.ProductVersion);
-#if DEBUG
-                appVer = new Version(0, 0, 0, 0);//测试用
-#endif
-                if(appVer >= webVer)
-                {
-                    if(isManual) AppMessageBox.Show(AppString.Message.VersionIsLatest,
-                        MessageBoxButtons.OK, MessageBoxIcon.Information);
-                }
-                else
-                {
-                    XmlNode bodyXN = root.SelectSingleNode("body");
-                    string info = AppString.Message.UpdateInfo.Replace("%v1", appVer.ToString()).Replace("%v2", webVer.ToString());
-                    info += "\r\n\r\n" + MachinedInfo(bodyXN.InnerText);
-                    if(MessageBox.Show(info, AppString.General.AppName,
-                        MessageBoxButtons.YesNo, MessageBoxIcon.Question) == DialogResult.Yes)
-                    {
-                        //优先选择 .NET 10 版本的程序包
-                        const string netVer = "net10";
-                        XmlNode assetsXN = root.SelectSingleNode("assets");
-                        foreach(XmlNode itemXN in assetsXN.SelectNodes("item"))
-                        {
-                            XmlNode nameXN = itemXN.SelectSingleNode("name");
-                            if(nameXN != null && nameXN.InnerText.Contains(netVer))
-                            {
-                                XmlNode urlXN = itemXN.SelectSingleNode("browser_download_url");
-                                using(DownloadDialog dlg = new DownloadDialog())
-                                {
-                                    dlg.Url = urlXN?.InnerText;
-                                    dlg.FilePath = $@"{AppConfig.AppDataDir}\{webVer}.exe";
-                                    dlg.Text = AppString.General.AppName;
-                                    if(dlg.ShowDialog() == DialogResult.OK)
-                                    {
-                                        AppMessageBox.Show(AppString.Message.UpdateSucceeded,
-                                            MessageBoxButtons.OK, MessageBoxIcon.Information);
-                                        SingleInstance.Restart(null, dlg.FilePath);
-                                    }
-                                }
-                                return;
-                            }
-                        }
-                        //未找到对应版本时打开下载页面，避免下载到不兼容的旧版本程序
-                        url = AppConfig.RequestUseGithub ? AppConfig.GithubLatest : AppConfig.GiteeReleases;
-                        ExternalProgram.OpenWebUrl(url);
-                    }
-                }
+                return;
             }
+
+            if(!Version.TryParse(tagName.Trim().TrimStart('v', 'V'), out Version webVer))
+            {
+                if(isManual) RunOnUi(owner, () => AppMessageBox.Show(AppString.Message.WebDataReadFailed));
+                return;
+            }
+
+            Version appVer = new Version(Application.ProductVersion);
+#if DEBUG
+            appVer = new Version(0, 0, 0, 0);//测试用
+#endif
+            if(appVer >= webVer)
+            {
+                if(isManual)
+                {
+                    RunOnUi(owner, () => AppMessageBox.Show(AppString.Message.VersionIsLatest,
+                        MessageBoxButtons.OK, MessageBoxIcon.Information));
+                }
+                return;
+            }
+
+            string info = AppString.Message.UpdateInfo.Replace("%v1", appVer.ToString()).Replace("%v2", webVer.ToString());
+            if(!string.IsNullOrWhiteSpace(body)) info += "\r\n\r\n" + MachinedInfo(body);
+            RunOnUi(owner, () =>
+            {
+                string result = MessageBoxEx.Show(info, AppString.General.AppName,
+                    new[] { ResourceString.Cancel, AppString.Message.GoToDownload },
+                    MessageBoxImage.Information, owner);
+                if(result == AppString.Message.GoToDownload) ExternalProgram.OpenWebUrl(AppConfig.GithubLatest);
+            });
         }
 
-        /// <summary>更新程序字典</summary>
-        /// <param name="isManual">是否为手动点击更新</param>
-        private static void UpdateText(bool isManual)
+        /// <summary>若当前不在UI线程则切换到UI线程执行</summary>
+        private static void RunOnUi(Form owner, Action action)
         {
-            string dirUrl;
-            string[] filePaths;
-            void WriteFiles(string dirName, out string succeeded, out string failed)
-            {
-                succeeded = failed = "";
-                using(UAWebClient client = new UAWebClient())
-                {
-                    foreach(string filePath in filePaths)
-                    {
-                        string fileUrl = $"{dirUrl}/{Path.GetFileName(filePath)}";
-                        bool flag = client.WebStringToFile(filePath, fileUrl);
-                        string item = "\r\n ● " + Path.GetFileName(filePath);
-                        if(flag) succeeded += item;
-                        else failed += item;
-                    }
-                }
-                dirName = "\r\n\r\n" + dirName + ":";
-                if(succeeded != "") succeeded = dirName + succeeded;
-                if(failed != "") failed = dirName + failed;
-            }
-
-            dirUrl = AppConfig.RequestUseGithub ? AppConfig.GithubTexts : AppConfig.GiteeTexts;
-            filePaths = new[]
-            {
-                AppConfig.WebGuidInfosDic, AppConfig.WebEnhanceMenusDic,
-                AppConfig.WebDetailedEditDic, AppConfig.WebUwpModeItemsDic
-            };
-            WriteFiles("Dictionaries", out string succeeded1, out string failed1);
-
-            dirUrl = AppConfig.RequestUseGithub ? AppConfig.GithubLangsRawDir : AppConfig.GiteeLangsRawDir;
-            filePaths = Directory.GetFiles(AppConfig.LangsDir, "*.ini");
-            WriteFiles("Languages", out string succeeded2, out string failed2);
-
-            if(isManual)
-            {
-                string failed = failed1 + failed2;
-                string succeeded = succeeded1 + succeeded2;
-                if(failed != "") AppMessageBox.Show(AppString.Message.WebDataReadFailed + failed);
-                if(succeeded != "") AppMessageBox.Show(AppString.Message.DicUpdateSucceeded + succeeded,
-                    MessageBoxButtons.OK, MessageBoxIcon.Information);
-            }
+            if(owner != null && owner.IsHandleCreated && owner.InvokeRequired) owner.Invoke(action);
+            else action();
         }
 
         /// <summary>加工处理更新信息，去掉标题头</summary>
