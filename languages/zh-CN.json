@@ -204,7 +204,6 @@
       "GoToDownload": "前往下载",
       "VersionIsLatest": "当前版本为最新版！",
       "WebDataReadFailed": "网络数据读取失败!",
-      "AddNullFileAnyway": "是否仍将此项添加为空文件(NullFile)？",
       "OperationFailed": "操作失败：\r\n%v1",
       "UpdateDataInvalid": "更新数据格式不正确，无法读取最新版本信息！",
       "OpenWebUrl": "是否打开相关网页?",

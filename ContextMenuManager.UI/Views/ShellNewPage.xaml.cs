@@ -181,16 +181,10 @@ namespace ContextMenuManager.UI.Views
             try
             {
                 byte[] bytes = null;
-                string webError = null;
                 await Task.Run(() =>
                 {
-                    bytes = ShellNewService.GetWebShellNewData(extension, out webError);
+                    bytes = ShellNewService.GetShellNewData(extension);
                 });
-                if(webError != null)
-                {
-                    string msg = AppString.Message.WebDataReadFailed + "\r\n" + webError + "\r\n" + AppString.Message.AddNullFileAnyway;
-                    if(!await AppDialog.ConfirmAsync(msg)) return;
-                }
 
                 List<string> order = CurrentOrder();
                 bool isLocked = locked;

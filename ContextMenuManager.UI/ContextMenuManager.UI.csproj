@@ -57,4 +57,11 @@
     </Content>
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- ShellNew模板内嵌资源：添加"新建"菜单项时直接从程序集读取，无需联网 -->
+    <EmbeddedResource Include="..\ContextMenuManager.Core\Properties\Resources\ShellNew\*">
+      <LogicalName>ShellNew\%(Filename)%(Extension)</LogicalName>
+    </EmbeddedResource>
+  </ItemGroup>
+
 </Project>

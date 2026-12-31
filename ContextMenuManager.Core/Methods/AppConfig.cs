@@ -21,8 +21,6 @@ namespace ContextMenuManager.Methods
         public const string GithubRepo = "https://github.com/xyz8848/ContextMenuManager";
         public const string GithubLatest = GithubRepo + "/releases/latest";
         public const string GithubLatestApi = "https://api.github.com/repos/xyz8848/ContextMenuManager/releases/latest";
-        public const string GithubShellNewApi = "https://api.github.com/repos/xyz8848/ContextMenuManager/contents/ContextMenuManager.Core/Properties/Resources/ShellNew";
-        public const string GithubShellNewRawDir = "https://raw.githubusercontent.com/xyz8848/ContextMenuManager/main/ContextMenuManager.Core/Properties/Resources/ShellNew";
 
         public static readonly string AppConfigDir = $@"{Application.StartupPath}\Config";
         public static readonly string AppDataDir = Environment.ExpandEnvironmentVariables(@"%AppData%\ContextMenuManager");

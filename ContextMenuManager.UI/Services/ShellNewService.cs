@@ -6,6 +6,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Reflection;
 using System.Security.AccessControl;
 using System.Security.Principal;
 using System.Windows.Media;
@@ -424,31 +425,22 @@ namespace ContextMenuManager.UI.Services
 
         // ===== 新增 =====
 
-        public static byte[] GetWebShellNewData(string extension, out string error)
+        /// <summary>获取指定扩展名的内嵌ShellNew模板数据，无匹配模板则返回null</summary>
+        public static byte[] GetShellNewData(string extension)
         {
-            error = null;
-            try
+            Assembly assembly = Assembly.GetExecutingAssembly();
+            foreach(string name in assembly.GetManifestResourceNames())
             {
-                using(UAWebClient client = new UAWebClient())
+                if(!name.StartsWith("ShellNew\\", StringComparison.OrdinalIgnoreCase)) continue;
+                if(!Path.GetExtension(name).Equals(extension, StringComparison.OrdinalIgnoreCase)) continue;
+                using(Stream stream = assembly.GetManifestResourceStream(name))
+                using(MemoryStream memory = new MemoryStream())
                 {
-                    XmlDocument doc = client.GetWebJsonToXml(AppConfig.GithubShellNewApi);
-                    if(doc?.FirstChild == null) return null;
-                    foreach(XmlNode node in doc.FirstChild.ChildNodes)
-                    {
-                        XmlNode nameXN = node.SelectSingleNode("name");
-                        if(nameXN == null) continue;
-                        if(!string.Equals(Path.GetExtension(nameXN.InnerText), extension, StringComparison.OrdinalIgnoreCase)) continue;
-                        string fileUrl = $"{AppConfig.GithubShellNewRawDir}/{nameXN.InnerText}";
-                        return client.DownloadData(fileUrl);
-                    }
-                    return null;
+                    stream.CopyTo(memory);
+                    return memory.ToArray();
                 }
             }
-            catch(Exception ex)
-            {
-                error = ex.Message;
-                return null;
-            }
+            return null;
         }
 
         public static ShellNewItemData Add(string extension, string openMode, byte[] data)
