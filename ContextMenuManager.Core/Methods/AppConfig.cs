@@ -46,7 +46,6 @@ namespace ContextMenuManager.Methods
         public static string UserEnhanceMenusDic = $@"{UserDicsDir}\{ENHANCEMENUSICXML}";
         public static string UserUwpModeItemsDic = $@"{UserDicsDir}\{UWPMODEITEMSDICXML}";
 
-        public const string EN_USJSON = "en-US.json";
         public const string GUIDINFOSDICINI = "GuidInfosDic.ini";
         public const string DETAILEDEDITDICXML = "DetailedEditDic.xml";
         public const string ENHANCEMENUSICXML = "EnhanceMenusDic.xml";
@@ -130,12 +129,6 @@ namespace ContextMenuManager.Methods
                 return;
             }
             if(language == "") language = CultureInfo.CurrentUICulture.Name;
-            //英文是内置基准语言，不通过语言文件加载
-            if(language.Equals("en-US", StringComparison.OrdinalIgnoreCase))
-            {
-                LanguagePath = "";
-                return;
-            }
             LanguagePath = $@"{LangsDir}\{language}.json";
             if(!File.Exists(LanguagePath))
             {

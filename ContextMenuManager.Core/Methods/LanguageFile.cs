@@ -39,7 +39,16 @@ namespace ContextMenuManager.Methods
             {
                 throw new FileNotFoundException($"Language file not found: {filePath}", filePath);
             }
-            return Parse(File.ReadAllText(filePath), Path.GetFileName(filePath));
+            LanguageFile file = Parse(File.ReadAllText(filePath), Path.GetFileName(filePath));
+            //文件名即语言代码，须与JSON内的language字段一致，否则配置按文件名加载时无法对应到正确的语言
+            string code = Path.GetFileNameWithoutExtension(filePath);
+            if(!string.Equals(code, file.Language, StringComparison.OrdinalIgnoreCase))
+            {
+                throw new InvalidDataException(
+                    $"Invalid language file \"{Path.GetFileName(filePath)}\": " +
+                    $"file name \"{code}\" does not match the \"language\" field \"{file.Language}\".");
+            }
+            return file;
         }
 
         public static LanguageFile Parse(string json, string source)

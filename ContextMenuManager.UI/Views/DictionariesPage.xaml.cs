@@ -1,6 +1,7 @@
 using BluePointLilac.Methods;
 using ContextMenuManager.Methods;
 using System;
+using System.Globalization;
 using System.IO;
 using System.Text;
 using System.Threading;
@@ -84,7 +85,8 @@ namespace ContextMenuManager.UI.Views
             {
                 case 1:
                     dirPath = AppConfig.LangsDir;
-                    dlg.FileName = AppConfig.EN_USJSON;
+                    //语言模板按译者当前区域语言命名，如 zh-CN.json；保存后的文件须与JSON内language字段一致
+                    dlg.FileName = $"{CultureInfo.CurrentUICulture.Name}.json";
                     break;
                 case 2:
                     dlg.FileName = AppConfig.GUIDINFOSDICINI;
