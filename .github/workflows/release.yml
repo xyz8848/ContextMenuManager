@@ -78,20 +78,22 @@ jobs:
             -c Release `
             -r ${{ matrix.rid }} `
             --self-contained false `
+            -p:PublishSingleFile=true `
+            -p:DebugType=none `
             -o publish/${{ matrix.rid }}
 
-      - name: Create archive
+      - name: Collect exe
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force dist | Out-Null
-          Compress-Archive -Path "publish/${{ matrix.rid }}/*" `
-            -DestinationPath "dist/ContextMenuManager-${{ needs.build.outputs.version }}-${{ matrix.rid }}.zip" `
-            -CompressionLevel Optimal
+          $exe = "publish/${{ matrix.rid }}/ContextMenuManager.exe"
+          if (-not (Test-Path $exe)) { throw "Single-file exe not found: $exe" }
+          Copy-Item $exe "dist/ContextMenuManager-${{ needs.build.outputs.version }}-${{ matrix.rid }}.exe"
 
       - uses: actions/upload-artifact@v7
         with:
           name: ContextMenuManager-${{ matrix.rid }}
-          path: dist/*.zip
+          path: dist/*.exe
           if-no-files-found: error
 
   release:
@@ -113,7 +115,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ github.ref_name }}
         run: |
-          gh release create "$TAG" dist/*.zip \
+          gh release create "$TAG" dist/*.exe \
             --repo "$GITHUB_REPOSITORY" \
             --title "$TAG" \
             --generate-notes
