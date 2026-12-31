@@ -11,11 +11,22 @@ namespace BluePointLilac.Methods
     /// <summary>外部程序</summary>
     public static class ExternalProgram
     {
+        /// <summary>外部程序操作异常上报回调，由UI层注入；未注入时异常被忽略</summary>
+        public static Action<Exception> ReportError;
+
         /// <summary>在Regedit中跳转指定路径并定位指定键名</summary>
         /// <param name="regPath">注册表项路径</param>
         /// <param name="valueName">注册表键名</param>
         /// <param name="moreOpen">窗口是否多开</param>
         public static void JumpRegEdit(string regPath, string valueName = null, bool moreOpen = false)
+        {
+            //regedit要求管理员权限且定位过程依赖窗口消息，任一环节失败(如用户拒绝UAC、
+            //regedit启动失败)都应上报给UI层提示，而不是把异常抛给点击回调导致程序崩溃
+            try { JumpRegEditCore(regPath, valueName, moreOpen); }
+            catch(Exception ex) { ReportError?.Invoke(ex); }
+        }
+
+        private static void JumpRegEditCore(string regPath, string valueName, bool moreOpen)
         {
             //还有一种方法，修改HKCU\Software\Microsoft\Windows\CurrentVersion\Applets\Regedit
             //中的LastKey键值（记录上次关闭注册表编辑器时的注册表路径）为要跳转的注册表项路径regPath，
@@ -32,7 +43,10 @@ namespace BluePointLilac.Methods
             else
             {
                 //注册表编辑器窗口多开
-                process = Process.Start("regedit.exe", "-m");
+                //regedit.exe要求管理员权限，.NET Core+默认UseShellExecute=false会直接抛
+                //Win32Exception(ERROR_ELEVATION_REQUIRED)，改由ShellExecute触发UAC提权提示
+                process = Process.Start(new ProcessStartInfo("regedit.exe", "-m") { UseShellExecute = true });
+                if(process == null) return;
                 process.WaitForInputIdle();
                 hMain = process.MainWindowHandle;
             }

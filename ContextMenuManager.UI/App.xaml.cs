@@ -1,7 +1,10 @@
 using BluePointLilac.Methods;
 using ContextMenuManager.Methods;
+using ContextMenuManager.UI.Services;
 using System;
+using System.Threading.Tasks;
 using System.Windows;
+using System.Windows.Threading;
 using Wpf.Ui.Appearance;
 using Wpf.Ui.Controls;
 
@@ -14,6 +17,7 @@ namespace ContextMenuManager.UI
             base.OnStartup(e);
             //注入WPF退出方式，供SingleInstance.Restart使用；WinForms的Application.Exit对WPF无效
             SingleInstance.ExitApplication = Shutdown;
+            RegisterGlobalExceptionHandlers();
             if(SingleInstance.IsRunning())
             {
                 Shutdown();
@@ -34,6 +38,58 @@ namespace ContextMenuManager.UI
             }
             ApplicationThemeManager.Apply(ApplicationTheme.Light, WindowBackdropType.Mica, true);
             new MainWindow().Show();
+        }
+
+        /// <summary>注册全局异常兜底：未处理异常统一弹错误提示，替代WPF默认的崩溃退出</summary>
+        private void RegisterGlobalExceptionHandlers()
+        {
+            //注入Core层异常上报，JumpRegEdit等外部程序调用失败时弹提示而不崩溃
+            ExternalProgram.ReportError = ex => _ = ShowUnhandledErrorAsync(ex);
+            //UI线程异常：async void事件处理器、事件回调等未捕获异常都汇入此处
+            DispatcherUnhandledException += (s, e) =>
+            {
+                e.Handled = true;
+                _ = ShowUnhandledErrorAsync(e.Exception);
+            };
+            //未被观察的后台任务异常，.NET 4.5起默认不会崩进程，标记已观察并提示
+            TaskScheduler.UnobservedTaskException += (s, e) =>
+            {
+                e.SetObserved();
+                Dispatcher.BeginInvoke(() => _ = ShowUnhandledErrorAsync(e.Exception));
+            };
+            //非UI线程致命异常，进程即将退出，尽力弹原生提示说明原因
+            AppDomain.CurrentDomain.UnhandledException += (s, e) =>
+            {
+                if(!e.IsTerminating) return;
+                try
+                {
+                    Exception ex = e.ExceptionObject as Exception;
+                    System.Windows.MessageBox.Show(AppString.Message.OperationFailed.Replace("%v1", ex?.Message ?? ""),
+                        AppString.General.AppName, System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Error);
+                }
+                catch { }
+            };
+        }
+
+        /// <summary>优先用Fluent错误对话框提示，对话框不可用时回退原生消息框</summary>
+        private static async Task ShowUnhandledErrorAsync(Exception ex)
+        {
+            try
+            {
+                Window owner = Application.Current?.MainWindow;
+                if(owner != null && owner.IsLoaded)
+                {
+                    await AppDialog.ShowErrorAsync(ex);
+                    return;
+                }
+            }
+            catch { }
+            try
+            {
+                System.Windows.MessageBox.Show(AppString.Message.OperationFailed.Replace("%v1", ex?.Message ?? ""),
+                    AppString.General.AppName, System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Error);
+            }
+            catch { }
         }
 
         protected override void OnExit(ExitEventArgs e)
