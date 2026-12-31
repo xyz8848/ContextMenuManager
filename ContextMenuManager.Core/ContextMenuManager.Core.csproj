@@ -15,6 +15,7 @@
 
   <ItemGroup>
     <InternalsVisibleTo Include="ContextMenuManager" />
+    <InternalsVisibleTo Include="ContextMenuManager.Tests" />
   </ItemGroup>
 
   <ItemGroup>

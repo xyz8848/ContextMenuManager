@@ -9,10 +9,17 @@ namespace ContextMenuManager.Methods
     /// <summary>Windows 11 右键菜单样式设置</summary>
     static class Win11Menu
     {
-        private const string ClsidPath = @"Software\Classes\CLSID\{86ca1aa0-34aa-4e8b-a509-50c905bae2a2}";
-        private const string InprocServer32Path = ClsidPath + @"\InprocServer32";
+        private const string DefaultClsidPath = @"Software\Classes\CLSID\{86ca1aa0-34aa-4e8b-a509-50c905bae2a2}";
         private const string PackagedComPath = @"Software\Classes\PackagedCom\Package";
-        private const string BlockedPath = @"Software\Microsoft\Windows\CurrentVersion\Shell Extensions\Blocked";
+        private const string DefaultBlockedPath = @"Software\Microsoft\Windows\CurrentVersion\Shell Extensions\Blocked";
+
+        /// <summary>注册表路径覆写，仅供单元测试指向专用临时子键，避免污染真实用户配置</summary>
+        internal static string ClsidPathOverride { get; set; }
+        internal static string BlockedPathOverride { get; set; }
+
+        private static string ClsidPath => ClsidPathOverride ?? DefaultClsidPath;
+        private static string InprocServer32Path => ClsidPath + @"\InprocServer32";
+        private static string BlockedPath => BlockedPathOverride ?? DefaultBlockedPath;
 
         /// <summary>当前系统是否支持 Windows 11 菜单设置</summary>
         public static bool IsSupported => WinOsVersion.IsWindows11;

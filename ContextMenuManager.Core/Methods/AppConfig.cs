@@ -101,9 +101,14 @@ namespace ContextMenuManager.Methods
         /// </summary>
         private static void MigrateLegacyPortableConfig()
         {
+            MigrateLegacyPortableConfig($@"{Application.StartupPath}\Config");
+        }
+
+        /// <summary>legacyDir参数化以便单元测试指定迁移源目录</summary>
+        internal static void MigrateLegacyPortableConfig(string legacyDir)
+        {
             try
             {
-                string legacyDir = $@"{Application.StartupPath}\Config";
                 if(!File.Exists($@"{legacyDir}\Config.ini")) return;
                 CopyDirectory($@"{legacyDir}\Backup", BackupDir);
                 CopyDirectory($@"{legacyDir}\Programs", ProgramsDir);
@@ -153,7 +158,8 @@ namespace ContextMenuManager.Methods
             }
         }
 
-        private static void LoadLanguage()
+        /// <summary>internal以便单元测试验证回退链</summary>
+        internal static void LoadLanguage()
         {
             language = GetGeneralValue("Language");
             if(language.Equals("default", StringComparison.OrdinalIgnoreCase))
