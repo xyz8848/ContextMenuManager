@@ -14,6 +14,7 @@ using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Media;
+using System.Windows.Threading;
 using Wpf.Ui.Controls;
 
 namespace ContextMenuManager.UI
@@ -27,6 +28,12 @@ namespace ContextMenuManager.UI
         private readonly string defaultStatusText;
         private bool pageHoverActive;
 
+        /// <summary>骨架屏淡入前的延迟阈值，加载快于该值则不显示骨架，避免闪烁</summary>
+        private static readonly int SkeletonDelayMs = int.TryParse(Environment.GetEnvironmentVariable("CMM_SKELETON_DELAY_MS"), out int sd) && sd > 0 ? sd : 200;
+
+        /// <summary>测试钩子：人为放慢页面加载，便于观察骨架屏效果（仅测试环境使用）</summary>
+        private static readonly int SlowLoadDelayMs = int.TryParse(Environment.GetEnvironmentVariable("CMM_SLOW_LOAD_MS"), out int sl) ? sl : 0;
+
         public MainWindow()
         {
             InitializeComponent();
@@ -37,7 +44,6 @@ namespace ContextMenuManager.UI
             Icon = iconFrame;
             Title = AppString.General.AppName;
             AppTitleBar.Title = AppString.General.AppName;
-            LoadingText.Text = AppString.Other.Loading;
             RestartBarText.Text = AppString.Other.RestartExplorer;
             btnRestartExplorer.Content = AppString.Dialog.RestartNow;
             btnDismissRestart.Content = AppString.Dialog.Later;
@@ -210,29 +216,56 @@ namespace ContextMenuManager.UI
         }
 
         private async Task ShowPageAsync(NavItem item)
-        {            pageLoadCts?.Cancel();
+        {
+            pageLoadCts?.Cancel();
             pageLoadCts?.Dispose();
             CancellationTokenSource cts = pageLoadCts = new CancellationTokenSource();
 
             PageHost.Content = null;
-            LoadingPanel.Visibility = Visibility.Visible;
-            UserControl page = CreatePage(item);
+            DispatcherTimer skeletonTimer = StartSkeletonTimer(cts);
             try
             {
+                UserControl page = CreatePage(item);
+                if(SlowLoadDelayMs > 0) await Task.Delay(SlowLoadDelayMs);
                 if(page is INavPage navPage) await navPage.LoadAsync(cts.Token);
+                skeletonTimer.Stop();
+                if(cts.IsCancellationRequested || cts != pageLoadCts) return;
+                PageHost.Content = page;
+                //页面淡入，衔接骨架屏消失
+                page.Opacity = 0;
+                page.BeginAnimation(UIElement.OpacityProperty,
+                    new System.Windows.Media.Animation.DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(120)));
             }
             catch(OperationCanceledException)
             {
+                skeletonTimer.Stop();
                 return;
             }
             catch(Exception ex)
             {
+                skeletonTimer.Stop();
                 if(cts.IsCancellationRequested) return;
-                page = new PlaceholderPage(item.Title, ex.Message);
+                PageHost.Content = new PlaceholderPage(item.Title, ex.Message);
             }
-            if(cts.IsCancellationRequested || cts != pageLoadCts) return;
-            PageHost.Content = page;
-            LoadingPanel.Visibility = Visibility.Collapsed;
+        }
+
+        /// <summary>页面加载超过阈值仍未完成时，向 PageHost 淡入骨架屏占位</summary>
+        private DispatcherTimer StartSkeletonTimer(CancellationTokenSource cts)
+        {
+            DispatcherTimer timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(SkeletonDelayMs) };
+            timer.Tick += (s, e) =>
+            {
+                timer.Stop();
+                if(cts != pageLoadCts || cts.IsCancellationRequested) return;
+                if(PageHost.Content != null) return;
+                SkeletonPage skeleton = new SkeletonPage();
+                skeleton.Opacity = 0;
+                PageHost.Content = skeleton;
+                skeleton.BeginAnimation(UIElement.OpacityProperty,
+                    new System.Windows.Media.Animation.DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(100)));
+            };
+            timer.Start();
+            return timer;
         }
 
         private void MainWindow_Closing(object sender, System.ComponentModel.CancelEventArgs e)

@@ -173,11 +173,6 @@
 
             <Grid Grid.Column="1">
                 <ContentControl x:Name="PageHost" Margin="28,20,28,24" Focusable="False" />
-                <StackPanel x:Name="LoadingPanel" HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="Collapsed">
-                    <ui:ProgressRing IsIndeterminate="True" Width="36" Height="36" HorizontalAlignment="Center" />
-                    <TextBlock x:Name="LoadingText" Margin="0,12,0,0" FontSize="13" HorizontalAlignment="Center"
-                               Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
-                </StackPanel>
             </Grid>
         </Grid>
 
