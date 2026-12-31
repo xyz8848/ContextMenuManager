@@ -95,18 +95,31 @@ namespace ContextMenuManager.Methods
             ConfigReader.LoadFile(ConfigIni);
         }
 
+        private static readonly List<string> CreatedDirs = new List<string>();
+
         private static void CreateDirectory()
         {
             foreach(string dirPath in new[] { AppDataDir, ConfigDir, ProgramsDir, BackupDir, LangsDir, DicsDir, WebDicsDir, UserDicsDir })
             {
                 Directory.CreateDirectory(dirPath);
-                Application.ApplicationExit += (sender, e) =>
+                CreatedDirs.Add(dirPath);
+            }
+        }
+
+        /// <summary>退出时删除程序创建的空目录</summary>
+        /// <remarks>WinForms的Application.ApplicationExit事件在WPF下不会触发，由UI层退出时调用</remarks>
+        public static void CleanupEmptyDirectories()
+        {
+            foreach(string dirPath in CreatedDirs)
+            {
+                try
                 {
                     if(Directory.Exists(dirPath) && Directory.GetFileSystemEntries(dirPath).Length == 0)
                     {
                         Directory.Delete(dirPath);
                     }
-                };
+                }
+                catch { /*删除失败则忽略，不影响退出*/ }
             }
         }
 

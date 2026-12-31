@@ -10,6 +10,10 @@ namespace BluePointLilac.Methods
 {
     public static class SingleInstance
     {
+        /// <summary>退出应用程序的回调，由UI层在启动时注入</summary>
+        /// <remarks>WPF下为Application.Current.Shutdown()；WinForms的Application.Exit对WPF的Dispatcher循环无效</remarks>
+        public static Action ExitApplication;
+
         [DllImport("user32.dll")]
         private static extern bool ShowWindowAsync(IntPtr hWnd, int cmdShow);
 
@@ -83,13 +87,15 @@ namespace BluePointLilac.Methods
 
             string vbsPath = Path.GetTempPath() + Guid.NewGuid() + ".vbs";
             File.WriteAllLines(vbsPath, contents.ToArray(), Encoding.Unicode);
-            Application.Exit();
+            //先启动重启脚本再退出本进程，确保本进程结束后新实例才会启动
             using(Process process = new Process())
             {
                 process.StartInfo.FileName = "wscript.exe";
                 process.StartInfo.Arguments = vbsPath;
                 process.Start();
             }
+            ExitApplication?.Invoke();
+            if(ExitApplication == null) Application.Exit();//UI层未注入回调时的WinForms兼容退出
         }
     }
 }

@@ -12,6 +12,8 @@ namespace ContextMenuManager.UI
         protected override void OnStartup(StartupEventArgs e)
         {
             base.OnStartup(e);
+            //注入WPF退出方式，供SingleInstance.Restart使用；WinForms的Application.Exit对WPF无效
+            SingleInstance.ExitApplication = Shutdown;
             if(SingleInstance.IsRunning())
             {
                 Shutdown();
@@ -32,6 +34,13 @@ namespace ContextMenuManager.UI
             }
             ApplicationThemeManager.Apply(ApplicationTheme.Light, WindowBackdropType.Mica, true);
             new MainWindow().Show();
+        }
+
+        protected override void OnExit(ExitEventArgs e)
+        {
+            //WinForms的Application.ApplicationExit事件在WPF下不会触发，改为手动清理空目录
+            AppConfig.CleanupEmptyDirectories();
+            base.OnExit(e);
         }
     }
 }
