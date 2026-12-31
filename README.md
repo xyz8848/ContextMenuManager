@@ -1,4 +1,4 @@
-**[简体中文](README.zh-CN.md)** | **English**
+**English** | **[简体中文](README.zh-CN.md)**
 
 # ContextMenuManager
 
@@ -32,14 +32,10 @@ This project is built on .NET 10 (WPF, Fluent UI).
 * High DPI support, optimal at 150% display scaling
 * Localization support
 
-## Screenshots
-
-![](Screenshot/Screenshot.png)
-
 ## Third-party resources
 
-* Main program icon from [EasyIcon](https://www.easyicon.net/1208132-mouse_icon.html)<br>![Program icon](ContextMenuManager/Properties/AppIcon.ico)
-* [Program button icons](ContextMenuManager/Properties/Resources/Images) mainly from [Alibaba Iconfont](https://www.iconfont.cn)<br>![](Screenshot/AppImage.png)
+* Main program icon from [EasyIcon](https://www.easyicon.net/1208132-mouse_icon.html)<br>![Program icon](ContextMenuManager.UI/AppIcon.ico)
+* Some icon resources from [Alibaba Iconfont](https://www.iconfont.cn) (introduced by the original project)
 * License: GPL-3.0, see [LICENSE](LICENSE)
 
 ## Notices

@@ -1,4 +1,4 @@
-**简体中文** | **[English](README.md)**
+**[English](README.md)** | **简体中文**
 
 # ContextMenuManager
 
@@ -32,14 +32,10 @@
 * 适用于高分屏，最佳显示缩放比为 150%
 * 支持国际化多语言显示
 
-## 运行截图
-
-![](Screenshot/Screenshot.zh-CN.png)
-
 ## 第三方资源
 
-* 程序主图标来自 [EasyIcon](https://www.easyicon.net/1208132-mouse_icon.html)<br>![程序图标](ContextMenuManager/Properties/AppIcon.ico)
-* [程序按钮图标](ContextMenuManager/Properties/Resources/Images) 主要来自 [阿里巴巴矢量图标资源库](https://www.iconfont.cn)<br>![](Screenshot/AppImage.png)
+* 程序主图标来自 [EasyIcon](https://www.easyicon.net/1208132-mouse_icon.html)<br>![程序图标](ContextMenuManager.UI/AppIcon.ico)
+* 部分图标资源来自 [阿里巴巴矢量图标资源库](https://www.iconfont.cn)（由原项目引入）
 * 开源协议：GPL-3.0，详见 [LICENSE](LICENSE)
 
 ## 温馨提示
