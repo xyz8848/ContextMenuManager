@@ -40,6 +40,50 @@ namespace BluePointLilac.Methods
             }
         }
 
+        /// <summary>RichTextBox中json语法高亮</summary>
+        /// <param name="jsonStr">要显示的json文本</param>
+        public static void LoadJson(this RichTextBox box, string jsonStr)
+        {
+            int i = 0;
+            while(i < jsonStr.Length)
+            {
+                char c = jsonStr[i];
+                if(c == '"')
+                {
+                    int start = i++;
+                    bool escaped = false;
+                    while(i < jsonStr.Length)
+                    {
+                        if(escaped) escaped = false;
+                        else if(jsonStr[i] == '\\') escaped = true;
+                        else if(jsonStr[i] == '"') { i++; break; }
+                        i++;
+                    }
+                    int next = i;
+                    while(next < jsonStr.Length && char.IsWhiteSpace(jsonStr[next])) next++;
+                    bool isKey = next < jsonStr.Length && jsonStr[next] == ':';
+                    box.AppendText(jsonStr.Substring(start, i - start), isKey ? Color.DodgerBlue : Color.DimGray);
+                }
+                else if(char.IsWhiteSpace(c))
+                {
+                    int start = i;
+                    while(i < jsonStr.Length && char.IsWhiteSpace(jsonStr[i])) i++;
+                    box.AppendText(jsonStr.Substring(start, i - start));
+                }
+                else if("{}[],:".IndexOf(c) >= 0)
+                {
+                    box.AppendText(c.ToString(), Color.DarkCyan);
+                    i++;
+                }
+                else
+                {
+                    int start = i;
+                    while(i < jsonStr.Length && "\"{}[],: \t\r\n".IndexOf(jsonStr[i]) < 0) i++;
+                    box.AppendText(jsonStr.Substring(start, i - start), Color.DimGray);
+                }
+            }
+        }
+
         /// 代码原文：https://archive.codeplex.com/?p=xmlrichtextbox
         /// 本人（蓝点lilac）仅作简单修改，将原继承类改写为扩展方法
         /// <summary>RichTextBox中xml语法高亮</summary>

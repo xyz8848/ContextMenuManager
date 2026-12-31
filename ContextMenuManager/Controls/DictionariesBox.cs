@@ -67,7 +67,7 @@ namespace ContextMenuManager.Controls
                 {
                     case 1:
                         dirPath = AppConfig.LangsDir;
-                        dlg.FileName = AppConfig.EN_USINI;
+                        dlg.FileName = AppConfig.EN_USJSON;
                         break;
                     case 2:
                         dlg.FileName = AppConfig.GUIDINFOSDICINI;
@@ -87,7 +87,8 @@ namespace ContextMenuManager.Controls
                 dlg.InitialDirectory = dirPath;
                 if(dlg.ShowDialog() == DialogResult.OK)
                 {
-                    File.WriteAllText(dlg.FileName, GetInitialText(), Encoding.Unicode);
+                    Encoding encoding = SelectedIndex == 1 ? new UTF8Encoding(false) : Encoding.Unicode;
+                    File.WriteAllText(dlg.FileName, GetInitialText(), encoding);
                 }
             }
         }
@@ -121,9 +122,10 @@ namespace ContextMenuManager.Controls
             switch(index)
             {
                 case 0:
-                case 1:
                 case 2:
                     action = boxs[index].LoadIni; break;
+                case 1:
+                    action = boxs[index].LoadJson; break;
                 case 3:
                 case 4:
                 case 5:

@@ -21,8 +21,6 @@ namespace ContextMenuManager.Methods
         public const string GithubRepo = "https://github.com/xyz8848/ContextMenuManager";
         public const string GithubLatest = GithubRepo + "/releases/latest";
         public const string GithubLatestApi = "https://api.github.com/repos/xyz8848/ContextMenuManager/releases/latest";
-        public const string GithubLangsApi = "https://api.github.com/repos/xyz8848/ContextMenuManager/contents/languages";
-        public const string GithubLangsRawDir = "https://raw.githubusercontent.com/xyz8848/ContextMenuManager/main/languages";
         public const string GithubShellNewApi = "https://api.github.com/repos/xyz8848/ContextMenuManager/contents/ContextMenuManager/Properties/Resources/ShellNew";
         public const string GithubShellNewRawDir = "https://raw.githubusercontent.com/xyz8848/ContextMenuManager/main/ContextMenuManager/Properties/Resources/ShellNew";
 
@@ -50,7 +48,7 @@ namespace ContextMenuManager.Methods
         public static string UserEnhanceMenusDic = $@"{UserDicsDir}\{ENHANCEMENUSICXML}";
         public static string UserUwpModeItemsDic = $@"{UserDicsDir}\{UWPMODEITEMSDICXML}";
 
-        public const string EN_USINI = "en-US.ini";
+        public const string EN_USJSON = "en-US.json";
         public const string GUIDINFOSDICINI = "GuidInfosDic.ini";
         public const string DETAILEDEDITDICXML = "DetailedEditDic.xml";
         public const string ENHANCEMENUSICXML = "EnhanceMenusDic.xml";
@@ -117,25 +115,25 @@ namespace ContextMenuManager.Methods
             language = GetGeneralValue("Language");
             if(language.Equals("default", StringComparison.OrdinalIgnoreCase))
             {
-                LanguageIniPath = "";
+                LanguagePath = "";
                 return;
             }
             if(language == "") language = CultureInfo.CurrentUICulture.Name;
             //英文是内置基准语言，不通过语言文件加载
             if(language.Equals("en-US", StringComparison.OrdinalIgnoreCase))
             {
-                LanguageIniPath = "";
+                LanguagePath = "";
                 return;
             }
-            LanguageIniPath = $@"{LangsDir}\{language}.ini";
-            if(!File.Exists(LanguageIniPath))
+            LanguagePath = $@"{LangsDir}\{language}.json";
+            if(!File.Exists(LanguagePath))
             {
-                LanguageIniPath = "";
+                LanguagePath = "";
                 language = "";
             }
         }
 
-        public static string LanguageIniPath { get; private set; }
+        public static string LanguagePath { get; private set; }
 
         private static string language;
         public static string Language

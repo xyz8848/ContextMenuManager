@@ -16,7 +16,7 @@ namespace ContextMenuManager
             if(SingleInstance.IsRunning()) return;
             try
             {
-                AppString.Load(AppConfig.LanguageIniPath);
+                AppString.Load(AppConfig.LanguagePath);
             }
             catch(Exception ex)
             {

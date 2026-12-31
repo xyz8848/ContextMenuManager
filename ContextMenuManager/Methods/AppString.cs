@@ -1,29 +1,23 @@
-using BluePointLilac.Methods;
 using System;
 using System.Collections.Generic;
 using System.Reflection;
-using System.Text;
 
 namespace ContextMenuManager.Methods
 {
     static class AppString
     {
-        /// <summary>内置基准语言（英文）读取器，语言文件缺失的键回退到此处</summary>
-        public static IniReader BaseLangReader { get; private set; }
+        /// <summary>内置基准语言（英文），语言文件缺失的键回退到此处</summary>
+        public static LanguageFile BaseLanguage { get; private set; }
 
-        private static IniReader UserLangReader;
+        private static LanguageFile UserLanguage;
 
         /// <summary>显式加载语言文本：用户语言优先，缺失时回退到内置英文基准</summary>
-        /// <param name="languageIniPath">用户语言文件路径，为空时只加载内置基准</param>
-        public static void Load(string languageIniPath)
+        /// <param name="languagePath">用户语言文件路径，为空时只加载内置基准</param>
+        public static void Load(string languagePath)
         {
-            BaseLangReader = new IniReader(new StringBuilder(Properties.Resources.AppLanguageDic));
-            UserLangReader = new IniReader(languageIniPath ?? string.Empty);
+            BaseLanguage = LanguageFile.Parse(Properties.Resources.AppLanguageDic, "AppLanguageDic.json");
+            UserLanguage = string.IsNullOrWhiteSpace(languagePath) ? null : LanguageFile.LoadFile(languagePath);
             List<string> missingKeys = new List<string>();
-            if(string.IsNullOrWhiteSpace(BaseLangReader.GetValue("General", "Language")))
-            {
-                missingKeys.Add("General.Language");
-            }
             foreach(Type type in typeof(AppString).GetNestedTypes())
             {
                 foreach(PropertyInfo pi in type.GetProperties())
@@ -46,10 +40,10 @@ namespace ContextMenuManager.Methods
 
         private static string Resolve(string section, string key)
         {
-            string value = UserLangReader.GetValue(section, key);
-            if(string.IsNullOrWhiteSpace(value)) value = BaseLangReader.GetValue(section, key);
+            string value = UserLanguage?.GetString(section, key);
+            if(string.IsNullOrWhiteSpace(value)) value = BaseLanguage?.GetString(section, key);
             if(string.IsNullOrWhiteSpace(value)) return null;
-            return value.Replace("\\r", "\r").Replace("\\n", "\n");
+            return value;
         }
 
         /// <summary>常规</summary>
@@ -234,13 +228,6 @@ namespace ContextMenuManager.Methods
             public static string CopyDropEffect { get; set; }
             public static string MoveDropEffect { get; set; }
             public static string CreateLinkDropEffect { get; set; }
-            public static string DownloadLanguages { get; set; }
-            public static string TranslateTool { get; set; }
-            public static string Section { get; set; }
-            public static string Key { get; set; }
-            public static string DefaultText { get; set; }
-            public static string OldTranslation { get; set; }
-            public static string NewTranslation { get; set; }
         }
 
         /// <summary>消息</summary>
@@ -331,8 +318,6 @@ namespace ContextMenuManager.Methods
             public static string DictionaryDescription { get; set; }
             public static string GuidInfosDictionary { get; set; }
             public static string UwpMode { get; set; }
-            public static string Translators { get; set; }
-            public static string ThankTranslators { get; set; }
             public static string AboutApp { get; set; }
             public static string Dictionaries { get; set; }
             public static string ConfigPath { get; set; }
