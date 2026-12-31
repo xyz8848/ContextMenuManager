@@ -112,7 +112,12 @@ namespace BluePointLilac.Methods
             if(!Directory.Exists(dirPath)) return;
             using(Process process = new Process())
             {
-                process.StartInfo.FileName = dirPath;
+                //.NET Core及更高版本中UseShellExecute默认为false，直接启动目录会抛Win32Exception
+                process.StartInfo = new ProcessStartInfo
+                {
+                    FileName = dirPath,
+                    UseShellExecute = true
+                };
                 process.Start();
             }
         }
@@ -184,8 +189,13 @@ namespace BluePointLilac.Methods
             url = url.Replace("%", "%25").Replace("#", "%23").Replace("&", "%26").Replace("+", "%2B");
             using(Process process = new Process())
             {
-                //通过explorer来调用默认浏览器打开链接，避免管理员权限影响
-                process.StartInfo = new ProcessStartInfo($"\"{url}\"");
+                //.NET Core及更高版本中UseShellExecute默认为false，无法直接打开网址，需由ShellExecute调用默认浏览器
+                //通过默认浏览器打开链接，避免管理员权限影响
+                process.StartInfo = new ProcessStartInfo
+                {
+                    FileName = $"\"{url}\"",
+                    UseShellExecute = true
+                };
                 process.Start();
             }
         }
