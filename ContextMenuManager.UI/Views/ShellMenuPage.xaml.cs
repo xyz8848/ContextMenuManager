@@ -138,7 +138,7 @@ namespace ContextMenuManager.UI.Views
                 case ShellScene.CustomExtension:
                     selectors.Add(new SelectorVm
                     {
-                        Icon = IconHelper.FromImage(AppImage.Select),
+                        Symbol = Wpf.Ui.Controls.SymbolRegular.MultiselectLtr24,
                         Text = ShellMenuService.CurrentExtension == null
                             ? AppString.Dialog.SelectExtension
                             : AppString.Other.CurrentExtension.Replace("%s", ShellMenuService.CurrentExtension),
@@ -151,7 +151,8 @@ namespace ContextMenuManager.UI.Views
                         string perceived = ShellMenuService.GetPerceivedType(extension);
                         selectors.Add(new SelectorVm
                         {
-                            Icon = GetExtensionIcon(extension) ?? IconHelper.FromImage(AppImage.Custom),
+                            Icon = GetExtensionIcon(extension),
+                            Symbol = Wpf.Ui.Controls.SymbolRegular.Edit24,
                             Text = AppString.Other.SetPerceivedType.Replace("%s", extension)
                                 + " " + ShellMenuService.GetPerceivedTypeName(perceived),
                             ButtonText = AppString.Dialog.Select,
@@ -186,7 +187,7 @@ namespace ContextMenuManager.UI.Views
                 case ShellScene.CustomRegPath:
                     selectors.Add(new SelectorVm
                     {
-                        Icon = IconHelper.FromImage(AppImage.Custom),
+                        Symbol = Wpf.Ui.Controls.SymbolRegular.Edit24,
                         Text = string.IsNullOrEmpty(ShellMenuService.CurrentCustomRegPath)
                             ? AppString.Other.SelectRegPath
                             : AppString.Other.CurrentRegPath + "\n" + ShellMenuService.CurrentCustomRegPath,
@@ -197,7 +198,7 @@ namespace ContextMenuManager.UI.Views
                 case ShellScene.DragDrop:
                     selectors.Add(new SelectorVm
                     {
-                        Icon = IconHelper.FromImage(AppImage.Select),
+                        Symbol = Wpf.Ui.Controls.SymbolRegular.MultiselectLtr24,
                         Text = AppString.Other.SetDefaultDropEffect + " " + ShellMenuService.GetDropEffectName(),
                         ButtonText = AppString.Dialog.Select,
                         Action = SelectDropEffectAsync
@@ -206,7 +207,7 @@ namespace ContextMenuManager.UI.Views
                 case ShellScene.MenuAnalysis:
                     selectors.Add(new SelectorVm
                     {
-                        Icon = IconHelper.FromImage(AppImage.Select),
+                        Symbol = Wpf.Ui.Controls.SymbolRegular.MultiselectLtr24,
                         Text = string.IsNullOrEmpty(ShellMenuService.CurrentFileObjectPath)
                             ? AppString.Tip.DropOrSelectObject
                             : AppString.Other.CurrentFilePath + "\n" + ShellMenuService.CurrentFileObjectPath,
@@ -1087,6 +1088,9 @@ namespace ContextMenuManager.UI.Views
     public sealed class SelectorVm
     {
         public ImageSource Icon { get; init; }
+        /// <summary>内置符号图标（Wpf.Ui）：仅在 Icon 为空时显示的替代图标</summary>
+        public Wpf.Ui.Controls.SymbolRegular? Symbol { get; init; }
+        public bool HasSymbol => Symbol != null;
         public string Text { get; init; }
         public string ButtonText { get; init; }
         public Func<Task> Action { get; init; }

@@ -35,7 +35,7 @@ This project is built on .NET 10 (WPF, Fluent UI).
 ## Third-party resources
 
 * Main program icon from [EasyIcon](https://www.easyicon.net/1208132-mouse_icon.html)<br>![Program icon](ContextMenuManager.UI/AppIcon.ico)
-* Some icon resources from [Alibaba Iconfont](https://www.iconfont.cn) (introduced by the original project)
+* Some interface icons from the built-in Fluent icons of [WPF-UI](https://github.com/lepoco/wpfui) (MIT License)
 * License: GPL-3.0, see [LICENSE](LICENSE)
 
 ## Notices

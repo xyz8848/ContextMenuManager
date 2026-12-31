@@ -1,5 +1,4 @@
 ﻿using BluePointLilac.Methods;
-using ContextMenuManager.Properties;
 using System.Drawing;
 
 namespace ContextMenuManager.Methods
@@ -7,10 +6,6 @@ namespace ContextMenuManager.Methods
     static class AppImage
     {
         private static readonly double Scale = HighDpi.DpiScale / 1.5;
-        ///<summary>自定义</summary>
-        public static readonly Image Custom = Resources.Custom.ResizeImage(Scale);
-        ///<summary>选择</summary>
-        public static readonly Image Select = Resources.Select.ResizeImage(Scale);
         ///<summary>系统文件</summary>
         public static readonly Image SystemFile = GetIconImage("imageres.dll", -67);
         ///<summary>资源不存在</summary>

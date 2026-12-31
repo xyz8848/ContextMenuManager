@@ -35,7 +35,7 @@
 ## 第三方资源
 
 * 程序主图标来自 [EasyIcon](https://www.easyicon.net/1208132-mouse_icon.html)<br>![程序图标](ContextMenuManager.UI/AppIcon.ico)
-* 部分图标资源来自 [阿里巴巴矢量图标资源库](https://www.iconfont.cn)（由原项目引入）
+* 部分界面图标来自 [WPF-UI](https://github.com/lepoco/wpfui)（MIT License）内置的 Fluent 图标
 * 开源协议：GPL-3.0，详见 [LICENSE](LICENSE)
 
 ## 温馨提示
