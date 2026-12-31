@@ -91,6 +91,7 @@ namespace ContextMenuManager.UI.Views
                         rows.Add(new ShellJumpVm(entry, OnJump));
                         break;
                     default:
+                        if(AppConfig.HideDisabledItems && !entry.IsVisible) break;
                         rows.Add(new ShellEntryVm(entry, OnToggleAsync));
                         break;
                 }

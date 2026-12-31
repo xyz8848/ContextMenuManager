@@ -59,6 +59,7 @@ namespace ContextMenuManager.UI.Views
             foreach(ShellNewItemData data in result.Items)
             {
                 ShellNewItemVm vm = new ShellNewItemVm(data, locked, OnItemToggleAsync);
+                if(AppConfig.HideDisabledItems && !vm.IsVisible) continue;
                 if(data.BeforeSeparator) beforeItems.Add(vm);
                 else afterItems.Add(vm);
             }

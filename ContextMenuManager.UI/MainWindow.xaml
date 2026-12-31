@@ -121,7 +121,14 @@
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
-        <ui:TitleBar x:Name="AppTitleBar" Grid.Row="0" />
+        <ui:TitleBar x:Name="AppTitleBar" Grid.Row="0">
+            <ui:TitleBar.Header>
+                <ui:Button x:Name="btnRefresh" Appearance="Transparent" Padding="6" Margin="8,0,0,0"
+                           Click="btnRefresh_Click">
+                    <ui:SymbolIcon Symbol="ArrowClockwise24" />
+                </ui:Button>
+            </ui:TitleBar.Header>
+        </ui:TitleBar>
 
         <Grid Grid.Row="1">
             <Grid.ColumnDefinitions>

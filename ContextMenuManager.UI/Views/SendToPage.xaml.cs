@@ -61,7 +61,12 @@ namespace ContextMenuManager.UI.Views
             List<SendToEntry> list = await Task.Run(SendToService.Load, token);
             token.ThrowIfCancellationRequested();
             items.Clear();
-            foreach(SendToEntry entry in list) items.Add(new SendToItemVm(entry, OnItemToggleAsync));
+            foreach(SendToEntry entry in list)
+            {
+                SendToItemVm vm = new SendToItemVm(entry, OnItemToggleAsync);
+                if(AppConfig.HideDisabledItems && !vm.IsVisible) continue;
+                items.Add(vm);
+            }
         }
 
         private async Task ReloadAsync()
@@ -70,7 +75,12 @@ namespace ContextMenuManager.UI.Views
             {
                 List<SendToEntry> list = await Task.Run(SendToService.Load);
                 items.Clear();
-                foreach(SendToEntry entry in list) items.Add(new SendToItemVm(entry, OnItemToggleAsync));
+                foreach(SendToEntry entry in list)
+                {
+                    SendToItemVm vm = new SendToItemVm(entry, OnItemToggleAsync);
+                    if(AppConfig.HideDisabledItems && !vm.IsVisible) continue;
+                    items.Add(vm);
+                }
             }
             catch(Exception ex)
             {

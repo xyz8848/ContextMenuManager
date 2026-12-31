@@ -40,7 +40,12 @@ namespace ContextMenuManager.UI.Views
         private void Apply(List<IeMenuItemData> list)
         {
             items.Clear();
-            foreach(IeMenuItemData item in list) items.Add(new IeMenuItemVm(item, OnToggleAsync));
+            foreach(IeMenuItemData item in list)
+            {
+                IeMenuItemVm vm = new IeMenuItemVm(item, OnToggleAsync);
+                if(AppConfig.HideDisabledItems && !vm.IsVisible) continue;
+                items.Add(vm);
+            }
         }
 
         private async Task ReloadAsync()

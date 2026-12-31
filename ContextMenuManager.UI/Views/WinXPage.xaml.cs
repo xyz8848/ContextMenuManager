@@ -49,9 +49,12 @@ namespace ContextMenuManager.UI.Views
             foreach(WinXGroupData group in result.Groups)
             {
                 WinXGroupVm groupVm = new WinXGroupVm(group, OnGroupToggleAsync);
+                if(AppConfig.HideDisabledItems && !groupVm.IsVisible) continue;
                 foreach(WinXItemData item in group.Items)
                 {
-                    groupVm.Children.Add(new WinXItemVm(item, groupVm, sortable, OnItemToggleAsync));
+                    WinXItemVm itemVm = new WinXItemVm(item, groupVm, sortable, OnItemToggleAsync);
+                    if(AppConfig.HideDisabledItems && !itemVm.IsVisible) continue;
+                    groupVm.Children.Add(itemVm);
                 }
                 groups.Add(groupVm);
             }

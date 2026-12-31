@@ -36,7 +36,11 @@ namespace ContextMenuManager.UI.Views
             List<OpenWithItemViewModel> list = await Task.Run(() => LoadItems(token), token);
             token.ThrowIfCancellationRequested();
             items.Clear();
-            foreach(OpenWithItemViewModel vm in list) items.Add(vm);
+            foreach(OpenWithItemViewModel vm in list)
+            {
+                if(AppConfig.HideDisabledItems && !vm.IsVisible) continue;
+                items.Add(vm);
+            }
         }
 
         private static List<OpenWithItemViewModel> LoadItems(CancellationToken token)

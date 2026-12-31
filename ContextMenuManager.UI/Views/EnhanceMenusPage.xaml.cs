@@ -120,6 +120,7 @@ namespace ContextMenuManager.UI.Views
                     });
                     foreach(EnhanceMenuEntry entry in group.Items)
                     {
+                        if(AppConfig.HideDisabledItems && !entry.IsVisible) continue;
                         rows.Add(new EnhanceRowVm(entry, OnToggleAsync));
                     }
                 }

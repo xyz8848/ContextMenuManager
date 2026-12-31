@@ -37,6 +37,14 @@ namespace ContextMenuManager.UI
             btnRestartExplorer.Content = AppString.Dialog.RestartNow;
             btnDismissRestart.Content = AppString.Dialog.Later;
             Topmost = AppConfig.TopMost;
+            System.Drawing.Size savedSize = AppConfig.MainFormSize;
+            if(!savedSize.IsEmpty)
+            {
+                Width = savedSize.Width;
+                Height = savedSize.Height;
+            }
+            btnRefresh.ToolTip = AppString.ToolBar.Refresh;
+            Closing += MainWindow_Closing;
             defaultStatusText = GetDefaultStatusText();
             StatusText.Text = defaultStatusText;
             PageHost.MouseMove += PageHost_MouseMove;
@@ -192,8 +200,7 @@ namespace ContextMenuManager.UI
         }
 
         private async Task ShowPageAsync(NavItem item)
-        {
-            pageLoadCts?.Cancel();
+        {            pageLoadCts?.Cancel();
             pageLoadCts?.Dispose();
             CancellationTokenSource cts = pageLoadCts = new CancellationTokenSource();
 
@@ -216,6 +223,25 @@ namespace ContextMenuManager.UI
             if(cts.IsCancellationRequested || cts != pageLoadCts) return;
             PageHost.Content = page;
             LoadingPanel.Visibility = Visibility.Collapsed;
+        }
+
+        /// <summary>重新加载当前页面（重新创建页面实例并加载数据）</summary>
+        private async void btnRefresh_Click(object sender, RoutedEventArgs e)
+        {
+            if(selectedItem == null) return;
+            await ShowPageAsync(selectedItem);
+        }
+
+        private void MainWindow_Closing(object sender, System.ComponentModel.CancelEventArgs e)
+        {
+            if(WindowState == WindowState.Normal)
+            {
+                AppConfig.MainFormSize = new System.Drawing.Size((int)ActualWidth, (int)ActualHeight);
+            }
+            else if(WindowState == WindowState.Maximized)
+            {
+                AppConfig.MainFormSize = new System.Drawing.Size((int)RestoreBounds.Width, (int)RestoreBounds.Height);
+            }
         }
 
         private static UserControl CreatePage(NavItem item)
