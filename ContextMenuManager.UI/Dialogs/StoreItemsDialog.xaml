@@ -4,7 +4,7 @@
                  xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
                  Width="600" Height="540" MinWidth="460" MinHeight="360"
                  WindowStartupLocation="CenterOwner" ShowInTaskbar="False"
-                 WindowBackdropType="Mica" WindowCornerPreference="Round"
+                 WindowBackdropType="None" WindowCornerPreference="Round"
                  Background="{DynamicResource ApplicationBackgroundBrush}"
                  Foreground="{DynamicResource TextFillColorPrimaryBrush}">
     <Grid Margin="20">

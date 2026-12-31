@@ -58,6 +58,16 @@ namespace ContextMenuManager.UI.Views
             Loaded += async (s, e) => await EnsureLoadedAsync(CancellationToken.None);
         }
 
+        /// <summary>弹窗模式下右上角关闭按钮被点击</summary>
+        public event Action CloseRequested;
+
+        /// <summary>是否显示右上角关闭按钮（弹窗模式下为 true）</summary>
+        public bool ShowCloseButton
+        {
+            get => btnClose.Visibility == Visibility.Visible;
+            set => btnClose.Visibility = value ? Visibility.Visible : Visibility.Collapsed;
+        }
+
         /// <summary>弹窗使用：设置只显示指定场景的分组</summary>
         public void SetFilter(string scenePath)
         {
@@ -117,6 +127,11 @@ namespace ContextMenuManager.UI.Views
             {
                 loading = false;
             }
+        }
+
+        private void btnClose_Click(object sender, RoutedEventArgs e)
+        {
+            CloseRequested?.Invoke();
         }
 
         private async void cmbDict_SelectionChanged(object sender, SelectionChangedEventArgs e)

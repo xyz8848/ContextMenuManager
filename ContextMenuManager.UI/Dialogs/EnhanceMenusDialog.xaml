@@ -5,7 +5,7 @@
                  xmlns:views="clr-namespace:ContextMenuManager.UI.Views"
                  Width="640" Height="560" MinWidth="480" MinHeight="360"
                  WindowStartupLocation="CenterOwner" ShowInTaskbar="False"
-                 WindowBackdropType="Mica" WindowCornerPreference="Round"
+                 WindowBackdropType="None" WindowCornerPreference="Round"
                  Background="{DynamicResource ApplicationBackgroundBrush}"
                  Foreground="{DynamicResource TextFillColorPrimaryBrush}">
     <views:EnhanceMenusPage x:Name="page" />

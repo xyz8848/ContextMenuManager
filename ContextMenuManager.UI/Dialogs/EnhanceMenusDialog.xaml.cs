@@ -10,6 +10,8 @@ namespace ContextMenuManager.UI.Dialogs
             InitializeComponent();
             Title = AppString.SideBar.EnhanceMenu;
             page.SetFilter(scenePath);
+            page.ShowCloseButton = true;
+            page.CloseRequested += Close;
         }
     }
 }
