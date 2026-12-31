@@ -842,6 +842,14 @@ namespace ContextMenuManager.UI.Views
             await ReloadAsync();
         }
 
+        private void DetailedEditButton_Click(object sender, RoutedEventArgs e)
+        {
+            if((sender as FrameworkElement)?.DataContext is ShellEntryVm vm && vm.HasDetailedEdit)
+            {
+                OpenDetailedEdit(vm.Entry.Guid);
+            }
+        }
+
         private void SubItemsButton_Click(object sender, RoutedEventArgs e)
         {
             if((sender as FrameworkElement)?.DataContext is ShellEntryVm vm
@@ -1129,6 +1137,10 @@ namespace ContextMenuManager.UI.Views
         public bool HasSubItems => Entry.Kind == ShellEntryKind.Shell && Entry.IsMultiItem;
         public Visibility SubItemsVisibility => HasSubItems ? Visibility.Visible : Visibility.Collapsed;
         public string SubItemsToolTip => AppString.Tip.EditSubItems;
+        public bool HasDetailedEdit => (Entry.Kind == ShellEntryKind.ShellEx || Entry.Kind == ShellEntryKind.Uwp)
+            && XmlDicHelper.DetailedEditGuidDic.ContainsKey(Entry.Guid);
+        public Visibility DetailedEditVisibility => HasDetailedEdit ? Visibility.Visible : Visibility.Collapsed;
+        public string DetailedEditToolTip => AppString.SideBar.DetailedEdit;
 
         public bool IsVisible
         {
