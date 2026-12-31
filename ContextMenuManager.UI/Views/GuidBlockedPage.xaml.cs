@@ -216,12 +216,13 @@ namespace ContextMenuManager.UI.Views
         }
     }
 
-    public sealed class GuidBlockedItemViewModel
+    public sealed class GuidBlockedItemViewModel : IHoverStatusProvider
     {
         public string Value { get; init; }
         public string Title { get; init; }
         public string Detail { get; init; }
         public string FilePath { get; init; }
+        public string HoverStatus => FilePath;
         public ImageSource Icon { get; init; }
         public Guid Guid { get; init; }
         public bool HasGuid { get; init; }

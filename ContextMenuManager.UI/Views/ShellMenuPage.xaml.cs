@@ -1071,7 +1071,7 @@ namespace ContextMenuManager.UI.Views
         public void Invoke() => click?.Invoke(Entry);
     }
 
-    public sealed class ShellEntryVm : INotifyPropertyChanged
+    public sealed class ShellEntryVm : INotifyPropertyChanged, IHoverStatusProvider
     {
         private readonly Func<ShellEntryVm, bool, Task> toggleHandler;
         private bool isVisible;
@@ -1097,6 +1097,8 @@ namespace ContextMenuManager.UI.Views
         public string Title { get; }
         public string Detail { get; }
         public string ToolTip { get; }
+        public string HoverStatus => !string.IsNullOrWhiteSpace(Entry.ItemFilePath) ? Entry.ItemFilePath
+            : (!string.IsNullOrWhiteSpace(Entry.RegPath) ? Entry.RegPath : ToolTip);
         public ImageSource Icon { get; }
         public string BadgeText { get; }
         public Visibility BadgeVisibility { get; }

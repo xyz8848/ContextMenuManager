@@ -516,7 +516,7 @@ namespace ContextMenuManager.UI.Views
         }
     }
 
-    public sealed class ShellNewItemVm : INotifyPropertyChanged
+    public sealed class ShellNewItemVm : INotifyPropertyChanged, IHoverStatusProvider
     {
         private readonly Func<ShellNewItemVm, bool, Task> toggleHandler;
         private bool isVisible;
@@ -533,6 +533,7 @@ namespace ContextMenuManager.UI.Views
         public ShellNewItemData Data { get; }
         public string Title => Data.Title;
         public string RegPath => Data.RegPath;
+        public string HoverStatus => !string.IsNullOrWhiteSpace(ItemFilePath) ? ItemFilePath : RegPath;
         public string Detail => Data.Extension;
         public ImageSource Icon => Data.Icon;
         public bool BeforeSeparator => Data.BeforeSeparator;

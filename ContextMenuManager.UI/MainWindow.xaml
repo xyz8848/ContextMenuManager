@@ -75,6 +75,8 @@
             <Setter Property="Focusable" Value="False" />
             <Setter Property="Height" Value="34" />
             <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+            <EventSetter Event="MouseEnter" Handler="NavItem_MouseEnter" />
+            <EventSetter Event="MouseLeave" Handler="NavItem_MouseLeave" />
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
@@ -115,6 +117,7 @@
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
@@ -197,6 +200,15 @@
                     <ui:Button x:Name="btnDismissRestart" Click="btnDismissRestart_Click" />
                 </StackPanel>
             </Grid>
+        </Border>
+
+        <!-- 底部状态栏：默认显示版本，悬停侧栏条目显示说明，悬停菜单项显示路径 -->
+        <Border x:Name="AppStatusBar" Grid.Row="3" Height="28" Padding="12,0"
+                Background="{DynamicResource LayerFillColorDefaultBrush}"
+                BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}" BorderThickness="0,1,0,0">
+            <TextBlock x:Name="StatusText" VerticalAlignment="Center" FontSize="12"
+                       TextTrimming="CharacterEllipsis"
+                       Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
         </Border>
     </Grid>
 </ui:FluentWindow>

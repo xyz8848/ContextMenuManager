@@ -191,7 +191,7 @@ namespace ContextMenuManager.UI.Views
         public int EntryCount { get; init; }
     }
 
-    public sealed class EnhanceRowVm : INotifyPropertyChanged
+    public sealed class EnhanceRowVm : INotifyPropertyChanged, IHoverStatusProvider
     {
         private readonly Func<EnhanceRowVm, bool, Task> toggleHandler;
         private bool isVisible;
@@ -209,6 +209,7 @@ namespace ContextMenuManager.UI.Views
         public EnhanceMenuEntry Entry { get; }
         public string Title { get; }
         public string Tip { get; }
+        public string HoverStatus => !string.IsNullOrWhiteSpace(Entry.RegPath) ? Entry.RegPath : Entry.ShellExPath;
         public ImageSource Icon { get; }
 
         public bool IsVisible

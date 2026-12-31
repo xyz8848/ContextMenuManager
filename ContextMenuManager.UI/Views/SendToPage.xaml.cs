@@ -359,7 +359,7 @@ namespace ContextMenuManager.UI.Views
         }
     }
 
-    public sealed class SendToItemVm : INotifyPropertyChanged
+    public sealed class SendToItemVm : INotifyPropertyChanged, IHoverStatusProvider
     {
         private readonly Func<SendToItemVm, bool, Task> toggleHandler;
         private bool isVisible;
@@ -374,6 +374,7 @@ namespace ContextMenuManager.UI.Views
         public SendToEntry Entry { get; }
         public string Title => Entry.Title;
         public string Detail => Entry.Detail;
+        public string HoverStatus => !string.IsNullOrWhiteSpace(Entry.ItemFilePath) ? Entry.ItemFilePath : Entry.FilePath;
         public ImageSource Icon => Entry.Icon;
 
         public bool IsVisible

@@ -266,7 +266,7 @@ namespace ContextMenuManager.UI.Views
         }
     }
 
-    public sealed class IeMenuItemVm : INotifyPropertyChanged
+    public sealed class IeMenuItemVm : INotifyPropertyChanged, IHoverStatusProvider
     {
         private readonly Func<IeMenuItemVm, bool, Task> toggleHandler;
         private bool isVisible;
@@ -286,6 +286,7 @@ namespace ContextMenuManager.UI.Views
         public string ItemFilePath => Data.ItemFilePath;
         public ImageSource Icon => Data.Icon;
         public string RegPath => regPath;
+        public string HoverStatus => !string.IsNullOrWhiteSpace(ItemFilePath) ? ItemFilePath : RegPath;
 
         public void UpdateRegPath(string path)
         {

@@ -11,6 +11,8 @@ namespace ContextMenuManager.UI.Navigation
 
         public string Key { get; init; }
         public string Title { get; init; }
+        /// <summary>鼠标悬停在侧栏条目上时显示在状态栏的说明</summary>
+        public string Info { get; init; }
         /// <summary>同组内的视觉间隔，不对应页面</summary>
         public bool IsSpacer { get; init; }
 
@@ -163,9 +165,48 @@ namespace ContextMenuManager.UI.Navigation
             foreach((string key, string title) in entries)
             {
                 if(key == null) items.Add(new NavItem { IsSpacer = true });
-                else items.Add(new NavItem { Key = key, Title = title });
+                else items.Add(new NavItem { Key = key, Title = title, Info = GetInfo(key) });
             }
             return items;
+        }
+
+        private static string GetInfo(string key)
+        {
+            switch(key)
+            {
+                case "Classic.File": return AppString.StatusBar.File;
+                case "Classic.Folder": return AppString.StatusBar.Folder;
+                case "Classic.Directory": return AppString.StatusBar.Directory;
+                case "Classic.Background": return AppString.StatusBar.Background;
+                case "Classic.Desktop": return AppString.StatusBar.Desktop;
+                case "Classic.Drive": return AppString.StatusBar.Drive;
+                case "Classic.AllObjects": return AppString.StatusBar.AllObjects;
+                case "Classic.Computer": return AppString.StatusBar.Computer;
+                case "Classic.RecycleBin": return AppString.StatusBar.RecycleBin;
+                case "Classic.Library": return AppString.StatusBar.Library;
+                case "Classic.New": return AppString.StatusBar.New;
+                case "Classic.SendTo": return AppString.StatusBar.SendTo;
+                case "Win11.NewItems": return AppString.StatusBar.Win11NewItems;
+                case "Win11.Style": return AppString.StatusBar.Win11Menu;
+                case "Type.LnkFile": return AppString.StatusBar.LnkFile;
+                case "Type.UwpLnk": return AppString.StatusBar.UwpLnk;
+                case "Type.ExeFile": return AppString.StatusBar.ExeFile;
+                case "Type.CustomExtension": return AppString.StatusBar.CustomExtension;
+                case "Type.PerceivedType": return AppString.StatusBar.PerceivedType;
+                case "Type.DirectoryType": return AppString.StatusBar.DirectoryType;
+                case "Type.UnknownType": return AppString.StatusBar.UnknownType;
+                case "Type.MenuAnalysis": return AppString.StatusBar.MenuAnalysis;
+                case "Rule.EnhanceMenu": return AppString.StatusBar.EnhanceMenu;
+                case "Rule.DetailedEdit": return AppString.StatusBar.DetailedEdit;
+                case "Rule.DragDrop": return AppString.StatusBar.DragDrop;
+                case "Rule.PublicReferences": return AppString.StatusBar.PublicReferences;
+                case "Rule.CustomRegPath": return AppString.StatusBar.CustomRegPath;
+                case "Rule.GuidBlocked": return AppString.StatusBar.GuidBlocked;
+                case "Rule.IEMenu": return AppString.StatusBar.IEMenu;
+                case "Rule.OpenWith": return AppString.StatusBar.OpenWith;
+                case "Rule.WinX": return AppString.StatusBar.WinX;
+                default: return null;
+            }
         }
     }
 }

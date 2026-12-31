@@ -456,7 +456,7 @@ namespace ContextMenuManager.UI.Views
         }
     }
 
-    public sealed class WinXGroupVm : INotifyPropertyChanged
+    public sealed class WinXGroupVm : INotifyPropertyChanged, IHoverStatusProvider
     {
         private readonly Func<WinXGroupVm, bool, Task> toggleHandler;
         private bool isVisible;
@@ -472,6 +472,7 @@ namespace ContextMenuManager.UI.Views
 
         public WinXGroupData Data { get; }
         public string GroupPath => Data.GroupPath;
+        public string HoverStatus => GroupPath;
         public string Title => Data.Title;
         public ImageSource Icon => Data.Icon;
         public ObservableCollection<WinXItemVm> Children { get; }
@@ -509,7 +510,7 @@ namespace ContextMenuManager.UI.Views
         public event PropertyChangedEventHandler PropertyChanged;
     }
 
-    public sealed class WinXItemVm : INotifyPropertyChanged
+    public sealed class WinXItemVm : INotifyPropertyChanged, IHoverStatusProvider
     {
         private readonly Func<WinXItemVm, bool, Task> toggleHandler;
         private bool isVisible;
@@ -526,6 +527,7 @@ namespace ContextMenuManager.UI.Views
         public WinXItemData Data { get; }
         public WinXGroupVm Group { get; }
         public string FilePath => Data.FilePath;
+        public string HoverStatus => FilePath;
         public string Title => Data.Title;
         public string Detail => Data.Detail;
         public ImageSource Icon => Data.Icon;

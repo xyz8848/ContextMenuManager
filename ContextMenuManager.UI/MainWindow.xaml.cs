@@ -6,11 +6,14 @@ using ContextMenuManager.UI.Views;
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Reflection;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
+using System.Windows.Input;
+using System.Windows.Media;
 using Wpf.Ui.Controls;
 
 namespace ContextMenuManager.UI
@@ -21,21 +24,89 @@ namespace ContextMenuManager.UI
         private IReadOnlyList<NavGroup> groups;
         private NavItem selectedItem;
         private bool initialized;
+        private readonly string defaultStatusText;
+        private bool pageHoverActive;
 
         public MainWindow()
         {
             InitializeComponent();
+            Title = AppString.General.AppName;
             AppTitleBar.Title = AppString.General.AppName;
             LoadingText.Text = AppString.Other.Loading;
             RestartBarText.Text = AppString.Other.RestartExplorer;
             btnRestartExplorer.Content = AppString.Dialog.RestartNow;
             btnDismissRestart.Content = AppString.Dialog.Later;
             Topmost = AppConfig.TopMost;
+            defaultStatusText = GetDefaultStatusText();
+            StatusText.Text = defaultStatusText;
+            PageHost.MouseMove += PageHost_MouseMove;
+            PageHost.MouseLeave += PageHost_MouseLeave;
             groups = NavigationTree.Build();
             NavGroups.ItemsSource = groups;
             ShellRestartService.RestartRequested += OnRestartRequested;
             NavigationRequest.NavigateRequested += OnNavigateRequested;
             Loaded += MainWindow_Loaded;
+        }
+
+        private static string GetDefaultStatusText()
+        {
+            Assembly assembly = Assembly.GetExecutingAssembly();
+            string version = assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion
+                ?? assembly.GetName().Version?.ToString() ?? string.Empty;
+            int plus = version.IndexOf('+');
+            if(plus >= 0) version = version.Substring(0, plus);
+            return string.IsNullOrEmpty(version) ? string.Empty : $"Ver: {version}";
+        }
+
+        private void SetStatusText(string text)
+        {
+            StatusText.Text = string.IsNullOrWhiteSpace(text) ? defaultStatusText : text;
+        }
+
+        private void NavItem_MouseEnter(object sender, MouseEventArgs e)
+        {
+            if((sender as FrameworkElement)?.DataContext is NavItem item && !item.IsSpacer)
+            {
+                pageHoverActive = false;
+                SetStatusText(item.Info);
+            }
+        }
+
+        private void NavItem_MouseLeave(object sender, MouseEventArgs e)
+        {
+            if(!pageHoverActive) StatusText.Text = defaultStatusText;
+        }
+
+        private void PageHost_MouseMove(object sender, MouseEventArgs e)
+        {
+            IHoverStatusProvider provider = FindHoverStatusProvider(e.OriginalSource as DependencyObject);
+            if(provider != null && AppConfig.ShowFilePath)
+            {
+                pageHoverActive = true;
+                SetStatusText(provider.HoverStatus);
+            }
+            else if(pageHoverActive)
+            {
+                pageHoverActive = false;
+                StatusText.Text = defaultStatusText;
+            }
+        }
+
+        private void PageHost_MouseLeave(object sender, MouseEventArgs e)
+        {
+            pageHoverActive = false;
+            StatusText.Text = defaultStatusText;
+        }
+
+        private static IHoverStatusProvider FindHoverStatusProvider(DependencyObject source)
+        {
+            while(source != null)
+            {
+                if(source is FrameworkElement element && element.DataContext is IHoverStatusProvider provider)
+                    return provider;
+                source = source is Visual ? VisualTreeHelper.GetParent(source) : LogicalTreeHelper.GetParent(source);
+            }
+            return null;
         }
 
         private async void OnNavigateRequested(string key)
@@ -115,6 +186,8 @@ namespace ContextMenuManager.UI
             group.HasSelection = true;
             item.IsSelected = true;
             selectedItem = item;
+            pageHoverActive = false;
+            StatusText.Text = defaultStatusText;
             await ShowPageAsync(item);
         }
 

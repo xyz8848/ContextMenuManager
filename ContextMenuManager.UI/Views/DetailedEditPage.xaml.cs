@@ -263,7 +263,7 @@ namespace ContextMenuManager.UI.Views
         }
     }
 
-    public sealed class DetailedEditGroupVm : INotifyPropertyChanged
+    public sealed class DetailedEditGroupVm : INotifyPropertyChanged, IHoverStatusProvider
     {
         private bool isExpanded = true;
 
@@ -283,6 +283,7 @@ namespace ContextMenuManager.UI.Views
         public string Title => Data.Title;
         public ImageSource Icon => Data.Icon;
         public string GroupPath => Data.GroupPath;
+        public string HoverStatus => GroupPath;
         public ObservableCollection<DetailedEditItemVm> Items { get; }
 
         public Visibility OpenPathVisibility => string.IsNullOrEmpty(Data.GroupPath) ? Visibility.Collapsed : Visibility.Visible;

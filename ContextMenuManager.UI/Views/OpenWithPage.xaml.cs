@@ -243,7 +243,7 @@ namespace ContextMenuManager.UI.Views
         }
     }
 
-    public sealed class OpenWithItemViewModel : INotifyPropertyChanged
+    public sealed class OpenWithItemViewModel : INotifyPropertyChanged, IHoverStatusProvider
     {
         private bool isVisible;
         private string title;
@@ -251,6 +251,7 @@ namespace ContextMenuManager.UI.Views
         public string RegPath { get; init; }
         public string AppPath { get; init; }
         public string FilePath { get; init; }
+        public string HoverStatus => !string.IsNullOrWhiteSpace(FilePath) ? FilePath : RegPath;
         public bool NameEquals { get; init; }
         public ImageSource Icon { get; init; }
         public Func<OpenWithItemViewModel, bool, Task> ToggleHandler { get; init; }
