@@ -166,7 +166,11 @@
       "DefaultDropEffect": "默认(同盘移动、异盘复制)",
       "CopyDropEffect": "复制(Ctrl)",
       "MoveDropEffect": "移动(Shift)",
-      "CreateLinkDropEffect": "创建快捷方式(Alt)"
+      "CreateLinkDropEffect": "创建快捷方式(Alt)",
+      "Ok": "确定",
+      "Cancel": "取消",
+      "RestartNow": "立即重启资源管理器",
+      "Later": "稍后"
     },
     "Message": {
       "TextCannotBeEmpty": "菜单文本不能为空！",

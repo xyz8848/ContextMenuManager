@@ -228,6 +228,10 @@ namespace ContextMenuManager.Methods
             public static string CopyDropEffect { get; set; }
             public static string MoveDropEffect { get; set; }
             public static string CreateLinkDropEffect { get; set; }
+            public static string Ok { get; set; }
+            public static string Cancel { get; set; }
+            public static string RestartNow { get; set; }
+            public static string Later { get; set; }
         }
 
         /// <summary>消息</summary>

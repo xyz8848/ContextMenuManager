@@ -166,7 +166,11 @@
       "DefaultDropEffect": "Default (move in the same drive, copy from a different drive)",
       "CopyDropEffect": "Copy(Ctrl)",
       "MoveDropEffect": "Move(Shift)",
-      "CreateLinkDropEffect": "Create shortcuts(Alt)"
+      "CreateLinkDropEffect": "Create shortcuts(Alt)",
+      "Ok": "OK",
+      "Cancel": "Cancel",
+      "RestartNow": "Restart Explorer Now",
+      "Later": "Later"
     },
     "Message": {
       "TextCannotBeEmpty": "Menu text cannot be empty!",

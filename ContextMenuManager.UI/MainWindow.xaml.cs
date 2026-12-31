@@ -1,5 +1,7 @@
+using BluePointLilac.Methods;
 using ContextMenuManager.Methods;
 using ContextMenuManager.UI.Navigation;
+using ContextMenuManager.UI.Services;
 using ContextMenuManager.UI.Views;
 using System;
 using System.Collections.Generic;
@@ -25,10 +27,35 @@ namespace ContextMenuManager.UI
             InitializeComponent();
             AppTitleBar.Title = AppString.General.AppName;
             LoadingText.Text = AppString.Other.Loading;
+            RestartBarText.Text = AppString.Other.RestartExplorer;
+            btnRestartExplorer.Content = AppString.Dialog.RestartNow;
+            btnDismissRestart.Content = AppString.Dialog.Later;
             Topmost = AppConfig.TopMost;
             groups = NavigationTree.Build();
             NavGroups.ItemsSource = groups;
+            ShellRestartService.RestartRequested += OnRestartRequested;
             Loaded += MainWindow_Loaded;
+        }
+
+        private void OnRestartRequested()
+        {
+            if(!Dispatcher.CheckAccess())
+            {
+                Dispatcher.BeginInvoke(new Action(OnRestartRequested));
+                return;
+            }
+            RestartBar.Visibility = Visibility.Visible;
+        }
+
+        private void btnRestartExplorer_Click(object sender, RoutedEventArgs e)
+        {
+            ExternalProgram.RestartExplorer();
+            RestartBar.Visibility = Visibility.Collapsed;
+        }
+
+        private void btnDismissRestart_Click(object sender, RoutedEventArgs e)
+        {
+            RestartBar.Visibility = Visibility.Collapsed;
         }
 
         private async void MainWindow_Loaded(object sender, RoutedEventArgs e)
@@ -115,7 +142,12 @@ namespace ContextMenuManager.UI
             switch(item.Key)
             {
                 case "Win11.NewItems": return new Win11NewItemsPage();
+                case "Win11.Style": return new Win11StylePage();
                 case "About.Settings": return new SettingsPage();
+                case "About.Language": return new LanguagePage();
+                case "About.Dictionaries": return new DictionariesPage();
+                case "Rule.GuidBlocked": return new GuidBlockedPage();
+                case "Rule.OpenWith": return new OpenWithPage();
                 case "About.App": return new AboutPage();
                 default: return new PlaceholderPage(item.Title);
             }

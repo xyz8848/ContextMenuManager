@@ -1,4 +1,5 @@
 using ContextMenuManager.Methods;
+using ContextMenuManager.UI.Services;
 using System;
 using System.Collections.Generic;
 using System.ComponentModel;
@@ -48,7 +49,8 @@ namespace ContextMenuManager.UI.Views
             {
                 Win11Menu.SetNewMenuItemBlocked(vm.Clsid, blocked, vm.Label);
                 vm.SetAllowedSilently(allowed);
-                ShowInfo(InfoBarSeverity.Informational, AppString.Other.RestartExplorer);
+                InfoBar.IsOpen = false;
+                ShellRestartService.RequestRestart();
             }
             catch(Exception ex)
             {
