@@ -36,15 +36,17 @@ namespace ContextMenuManager.Methods
             {
                 if(key == null) throw new InvalidOperationException("Failed to create registry key: " + InprocServer32Path);
                 key.SetValue(string.Empty, string.Empty, RegistryValueKind.String);
+                //校验默认值确实写入了空REG_SZ，这是Explorer回退经典菜单的关键
+                if(!string.Equals(key.GetValue(null) as string, string.Empty, StringComparison.Ordinal))
+                    throw new InvalidOperationException("Failed to write empty default value: " + InprocServer32Path);
             }
-            if(!IsClassicMenuEnabled) throw new InvalidOperationException("Registry verification failed.");
         }
 
         /// <summary>恢复 Windows 11 默认的新式右键菜单（需重启资源管理器后生效）</summary>
         public static void RestoreDefaultMenu()
         {
+            //DeleteSubKeyTree失败时自身会抛异常，无需事后校验
             Registry.CurrentUser.DeleteSubKeyTree(ClsidPath, false);
-            if(IsClassicMenuEnabled) throw new InvalidOperationException("Registry verification failed.");
         }
 
         /// <summary>
@@ -99,6 +101,7 @@ namespace ContextMenuManager.Methods
                     }
                 }
             }
+            //已按Label排序，逐组检查重名项并给它们附带CLSID便于区分
             List<Win11NewMenuItem> sorted = items.OrderBy(item => item.Label, StringComparer.CurrentCultureIgnoreCase).ToList();
             foreach(IGrouping<string, Win11NewMenuItem> group in sorted.GroupBy(item => item.Label, StringComparer.CurrentCultureIgnoreCase))
             {
@@ -107,7 +110,7 @@ namespace ContextMenuManager.Methods
                     foreach(Win11NewMenuItem item in group) item.ShowClsid = true;
                 }
             }
-            return sorted.OrderBy(item => item.Label, StringComparer.CurrentCultureIgnoreCase).ToList();
+            return sorted;
         }
 
         /// <summary>新菜单项是否已在当前用户的 Shell Extensions\Blocked 中屏蔽</summary>
