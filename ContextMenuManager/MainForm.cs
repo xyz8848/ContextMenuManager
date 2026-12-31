@@ -4,7 +4,6 @@ using ContextMenuManager.Controls;
 using ContextMenuManager.Methods;
 using System;
 using System.Collections.Generic;
-using System.Globalization;
 using System.Linq;
 using System.Windows.Forms;
 
@@ -27,7 +26,6 @@ namespace ContextMenuManager
             SideBar.SelectIndexChanged += (sender, e) => SwitchItem();
             this.Shown += (sender, e) =>
             {
-                FirstRunDownloadLanguage();
                 Updater.PeriodicUpdate();
             };
             this.FormClosing += (sender, e) => CloseMainForm();
@@ -541,21 +539,6 @@ namespace ContextMenuManager
                             };
                         }
                     }
-                }
-            }
-        }
-
-        private void FirstRunDownloadLanguage()
-        {
-            if(AppConfig.IsFirstRun && CultureInfo.CurrentUICulture.Name != "zh-CN")
-            {
-                if(AppMessageBox.Show("It is detected that you may be running this program for the first time,\n" +
-                    "and your system display language is not simplified Chinese (zh-CN),\n" +
-                    "do you need to download another language?",
-                    MessageBoxButtons.YesNo, MessageBoxIcon.Question) == DialogResult.Yes)
-                {
-                    JumpItem(Tabs.About, 1);
-                    languagesBox.ShowLanguageDialog();
                 }
             }
         }

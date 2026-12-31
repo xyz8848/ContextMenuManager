@@ -50,7 +50,7 @@ namespace ContextMenuManager.Methods
         public static string UserEnhanceMenusDic = $@"{UserDicsDir}\{ENHANCEMENUSICXML}";
         public static string UserUwpModeItemsDic = $@"{UserDicsDir}\{UWPMODEITEMSDICXML}";
 
-        public const string ZH_CNINI = "zh-CN.ini";
+        public const string EN_USINI = "en-US.ini";
         public const string GUIDINFOSDICINI = "GuidInfosDic.ini";
         public const string DETAILEDEDITDICXML = "DetailedEditDic.xml";
         public const string ENHANCEMENUSICXML = "EnhanceMenusDic.xml";
@@ -115,17 +115,23 @@ namespace ContextMenuManager.Methods
         private static void LoadLanguage()
         {
             language = GetGeneralValue("Language");
-            if(language.ToLower() == "default")
+            if(language.Equals("default", StringComparison.OrdinalIgnoreCase))
             {
                 LanguageIniPath = "";
                 return;
             }
             if(language == "") language = CultureInfo.CurrentUICulture.Name;
+            //英文是内置基准语言，不通过语言文件加载
+            if(language.Equals("en-US", StringComparison.OrdinalIgnoreCase))
+            {
+                LanguageIniPath = "";
+                return;
+            }
             LanguageIniPath = $@"{LangsDir}\{language}.ini";
             if(!File.Exists(LanguageIniPath))
             {
                 LanguageIniPath = "";
-                Language = "";
+                language = "";
             }
         }
 

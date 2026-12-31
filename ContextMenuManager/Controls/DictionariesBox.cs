@@ -67,7 +67,7 @@ namespace ContextMenuManager.Controls
                 {
                     case 1:
                         dirPath = AppConfig.LangsDir;
-                        dlg.FileName = AppConfig.ZH_CNINI;
+                        dlg.FileName = AppConfig.EN_USINI;
                         break;
                     case 2:
                         dlg.FileName = AppConfig.GUIDINFOSDICINI;

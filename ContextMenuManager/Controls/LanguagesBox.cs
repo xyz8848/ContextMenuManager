@@ -73,7 +73,7 @@ namespace ContextMenuManager.Controls
         readonly Label lblThank = new Label
         {
             Font = new Font("Lucida Handwriting", 11F),
-            Text = "Thank you for your translation!",
+            Text = AppString.Other.ThankTranslators,
             ForeColor = Color.DimGray,
             AutoSize = true,
         };
@@ -92,7 +92,7 @@ namespace ContextMenuManager.Controls
         public void LoadLanguages()
         {
             cmbLanguages.Items.Clear();
-            cmbLanguages.Items.Add("(default) 简体中文");
+            cmbLanguages.Items.Add(AppString.BaseLangReader.GetValue("General", "Language"));
             languages.Clear();
             languages.Add("default");
             pnlTranslators.SuspendLayout();
@@ -303,12 +303,12 @@ namespace ContextMenuManager.Controls
                 readonly Label lblSections = new Label
                 {
                     AutoSize = true,
-                    Text = "Section"
+                    Text = AppString.Dialog.Section
                 };
                 readonly Label lblKeys = new Label
                 {
                     AutoSize = true,
-                    Text = "Key"
+                    Text = AppString.Dialog.Key
                 };
                 readonly Label lblDefault = new Label
                 {
@@ -366,10 +366,10 @@ namespace ContextMenuManager.Controls
 
                 static TranslateForm()
                 {
-                    foreach(string section in AppString.DefLangReader.Sections)
+                    foreach(string section in AppString.BaseLangReader.Sections)
                     {
                         var dic = new Dictionary<string, string>();
-                        foreach(string key in AppString.DefLangReader.GetSectionKeys(section))
+                        foreach(string key in AppString.BaseLangReader.GetSectionKeys(section))
                         {
                             dic.Add(key, string.Empty);
                         }
@@ -434,16 +434,16 @@ namespace ContextMenuManager.Controls
                     this.ClientSize = new Size(w + 23 * a, h + 3 * 4 * a + 7 * a);
                     this.MinimumSize = this.Size;
 
-                    cmbSections.Items.AddRange(AppString.DefLangReader.Sections);
+                    cmbSections.Items.AddRange(AppString.BaseLangReader.Sections);
                     cmbSections.SelectedIndexChanged += (sender, e) =>
                     {
                         cmbKeys.Items.Clear();
-                        cmbKeys.Items.AddRange(AppString.DefLangReader.GetSectionKeys(Section));
+                        cmbKeys.Items.AddRange(AppString.BaseLangReader.GetSectionKeys(Section));
                         cmbKeys.SelectedIndex = 0;
                     };
                     cmbKeys.SelectedIndexChanged += (sender, e) =>
                     {
-                        txtDefault.Text = AppString.DefLangReader.GetValue(Section, Key).Replace("\\r", "\r").Replace("\\n", "\n");
+                        txtDefault.Text = AppString.BaseLangReader.GetValue(Section, Key).Replace("\\r", "\r").Replace("\\n", "\n");
                         txtOld.Text = ReferentialWirter.GetValue(Section, Key).Replace("\\r", "\r").Replace("\\n", "\n");
                         txtNew.Text = EditingDic[Section][Key].Replace("\\r", "\r").Replace("\\n", "\n");
                     };
