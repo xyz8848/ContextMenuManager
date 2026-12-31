@@ -30,6 +30,11 @@ namespace ContextMenuManager.UI
         public MainWindow()
         {
             InitializeComponent();
+            System.Windows.Media.Imaging.BitmapFrame iconFrame =
+                System.Windows.Media.Imaging.BitmapFrame.Create(new Uri("pack://application:,,,/AppIcon.ico", UriKind.Absolute));
+            ImageIcon appIcon = new ImageIcon { Source = iconFrame };
+            AppTitleBar.Icon = appIcon;
+            Icon = iconFrame;
             Title = AppString.General.AppName;
             AppTitleBar.Title = AppString.General.AppName;
             LoadingText.Text = AppString.Other.Loading;
