@@ -37,6 +37,7 @@ namespace ContextMenuManager.UI.Views
                 TitleText.Text = AppString.SideBar.EnhanceMenu;
                 TitleText.Visibility = Visibility.Visible;
                 DictBar.Visibility = Visibility.Visible;
+                btnRefresh.Visibility = Visibility.Visible;
                 lblDict.Text = AppString.Other.SwitchDictionaries;
                 suppressDictChange = true;
                 cmbDict.Items.Add(AppString.Other.WebDictionaries);

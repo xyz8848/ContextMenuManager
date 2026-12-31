@@ -107,8 +107,11 @@
                 <ColumnDefinition Width="*" />
                 <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
-            <TextBlock x:Name="TitleText" Grid.Column="0" Style="{StaticResource PageTitleStyle}"
-                       Margin="0" VerticalAlignment="Center" />
+            <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
+                <TextBlock x:Name="TitleText" Style="{StaticResource PageTitleStyle}"
+                           Margin="0" VerticalAlignment="Center" />
+                <views:PageRefreshButton x:Name="btnRefresh" Margin="10,0,0,0" />
+            </StackPanel>
             <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
                 <ui:Button x:Name="btnEnhanceMenu" Margin="0,0,8,0" Click="btnEnhanceMenu_Click" />
                 <ui:Button x:Name="btnAddExisting" Margin="0,0,8,0" Click="btnAddExisting_Click" />

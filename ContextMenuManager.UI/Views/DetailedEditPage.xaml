@@ -1,7 +1,8 @@
 <UserControl x:Class="ContextMenuManager.UI.Views.DetailedEditPage"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml">
+             xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+             xmlns:views="clr-namespace:ContextMenuManager.UI.Views">
     <Grid>
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
@@ -10,7 +11,10 @@
         </Grid.RowDefinitions>
 
         <Grid Grid.Row="0">
-            <TextBlock x:Name="TitleText" Style="{StaticResource PageTitleStyle}" />
+            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                <TextBlock x:Name="TitleText" Style="{StaticResource PageTitleStyle}" />
+                <views:PageRefreshButton x:Name="btnRefresh" NavKey="Rule.DetailedEdit" Margin="10,0,0,0" />
+            </StackPanel>
             <ui:Button x:Name="btnClose" HorizontalAlignment="Right" VerticalAlignment="Center"
                        Appearance="Transparent" Padding="6" Visibility="Collapsed"
                        Click="btnClose_Click" ToolTip="Close">

@@ -45,7 +45,11 @@
         </Grid.RowDefinitions>
 
         <Grid Grid.Row="0">
-            <TextBlock x:Name="TitleText" Style="{StaticResource PageTitleStyle}" />
+            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                <TextBlock x:Name="TitleText" Style="{StaticResource PageTitleStyle}" />
+                <views:PageRefreshButton x:Name="btnRefresh" NavKey="Rule.EnhanceMenu" Margin="10,0,0,0"
+                                         Visibility="Collapsed" />
+            </StackPanel>
             <ui:Button x:Name="btnClose" HorizontalAlignment="Right" VerticalAlignment="Center"
                        Appearance="Transparent" Padding="6" Visibility="Collapsed"
                        Click="btnClose_Click">

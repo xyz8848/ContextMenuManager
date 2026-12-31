@@ -28,6 +28,18 @@ namespace ContextMenuManager.UI.Views
         private readonly ObservableCollection<SelectorVm> selectors = new ObservableCollection<SelectorVm>();
         private bool canAddExisting;
         private bool canEnhance;
+        private string navKey;
+
+        /// <summary>本页对应的导航键，供标题旁的刷新按钮重建页面</summary>
+        public string NavKey
+        {
+            get => navKey;
+            set
+            {
+                navKey = value;
+                btnRefresh.NavKey = value;
+            }
+        }
 
         public ShellMenuPage(string title, ShellScene scene)
         {

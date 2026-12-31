@@ -53,6 +53,7 @@ namespace ContextMenuManager.UI.Views
         public void SetEmbedded(bool embedded)
         {
             TitleText.Visibility = embedded ? Visibility.Collapsed : Visibility.Visible;
+            btnRefresh.Visibility = embedded ? Visibility.Collapsed : Visibility.Visible;
             if(embedded)
             {
                 Margin = new Thickness(16, 12, 16, 0);

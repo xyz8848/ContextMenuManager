@@ -43,7 +43,6 @@ namespace ContextMenuManager.UI
                 Width = savedSize.Width;
                 Height = savedSize.Height;
             }
-            btnRefresh.ToolTip = AppString.ToolBar.Refresh;
             Closing += MainWindow_Closing;
             defaultStatusText = GetDefaultStatusText();
             StatusText.Text = defaultStatusText;
@@ -225,13 +224,6 @@ namespace ContextMenuManager.UI
             LoadingPanel.Visibility = Visibility.Collapsed;
         }
 
-        /// <summary>重新加载当前页面（重新创建页面实例并加载数据）</summary>
-        private async void btnRefresh_Click(object sender, RoutedEventArgs e)
-        {
-            if(selectedItem == null) return;
-            await ShowPageAsync(selectedItem);
-        }
-
         private void MainWindow_Closing(object sender, System.ComponentModel.CancelEventArgs e)
         {
             if(WindowState == WindowState.Normal)
@@ -286,7 +278,7 @@ namespace ContextMenuManager.UI
                 case "Rule.CustomRegPath": scene = ShellScene.CustomRegPath; break;
                 default: return new PlaceholderPage(item.Title);
             }
-            return new ShellMenuPage(item.Title, scene);
+            return new ShellMenuPage(item.Title, scene) { NavKey = item.Key };
         }
     }
 }
