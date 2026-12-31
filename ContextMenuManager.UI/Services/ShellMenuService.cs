@@ -578,7 +578,7 @@ namespace ContextMenuManager.UI.Services
         private static string GetShellCommand(string regPath)
             => Registry.GetValue($@"{regPath}\command", "", null)?.ToString();
 
-        private static bool IsShellMultiItem(string regPath)
+        public static bool IsShellMultiItem(string regPath)
         {
             object value = Registry.GetValue(regPath, "SubCommands", null);
             if(value != null) return true;
@@ -825,8 +825,11 @@ namespace ContextMenuManager.UI.Services
         }
 
         public static string AddShellItem(string scenePath, string text, string command, bool isMulti)
+            => AddShellItemAt(GetShellPath(scenePath), text, command, isMulti);
+
+        /// <summary>在指定shell键下新建菜单项（同名自动加序号），返回新项注册表路径</summary>
+        public static string AddShellItemAt(string shellPath, string text, string command, bool isMulti)
         {
-            string shellPath = GetShellPath(scenePath);
             using(RegistryKey shellKey = RegistryEx.GetRegistryKey(shellPath, true, true))
             {
                 string newPath = ObjectPath.GetNewPathWithIndex($@"{shellPath}\Item", ObjectPath.PathType.Registry, 0);
@@ -922,6 +925,192 @@ namespace ContextMenuManager.UI.Services
                 if(!string.IsNullOrEmpty(entry.RegPath)) RegistryEx.DeleteKeyTree(entry.RegPath);
             }
         }
+
+        // ===== 多级菜单子项 =====
+
+        /// <summary>多级菜单子项模式：公有（SubCommands按序引用公共命令仓库）或私有（shell子键下的实体项）</summary>
+        public enum ShellSubMenuMode
+        {
+            Public,
+            Private
+        }
+
+        /// <summary>多级菜单子项（纯数据，后台线程构建）</summary>
+        public sealed class ShellSubItemEntry
+        {
+            public string Title { get; init; }
+            public ImageSource Icon { get; init; }
+            /// <summary>Shell子项的注册表路径，分隔符与无效项为null</summary>
+            public string RegPath { get; init; }
+            /// <summary>公有模式下SubCommands列表中的名称，私有模式下为子键名</summary>
+            public string KeyName { get; init; }
+            public bool IsSeparator { get; init; }
+            public bool IsInvalid { get; init; }
+            public bool IsMultiItem { get; init; }
+            /// <summary>菜单命令，多级菜单为null</summary>
+            public string Command { get; init; }
+
+            public bool IsShellItem => !IsSeparator && !IsInvalid;
+        }
+
+        /// <summary>获取子项模式；SubCommands为空且shell下无子键时返回null，需询问用户</summary>
+        public static ShellSubMenuMode? GetSubMenuMode(string parentPath)
+        {
+            string value = Registry.GetValue(parentPath, "SubCommands", null)?.ToString();
+            if(value != null)
+            {
+                if(!string.IsNullOrWhiteSpace(value)) return ShellSubMenuMode.Public;
+                using(RegistryKey shellKey = RegistryEx.GetRegistryKey($@"{parentPath}\shell"))
+                {
+                    if(shellKey != null && shellKey.GetSubKeyNames().Length > 0) return ShellSubMenuMode.Private;
+                }
+                return null;
+            }
+            return ShellSubMenuMode.Private;
+        }
+
+        /// <summary>子项所在的shell键：有ExtendedSubCommandsKey时为其指向的键，否则为父项下的shell</summary>
+        public static string GetSubShellPath(string parentPath)
+        {
+            string sck = Registry.GetValue(parentPath, "ExtendedSubCommandsKey", null)?.ToString();
+            return string.IsNullOrWhiteSpace(sck) ? $@"{parentPath}\shell" : $@"{RegistryEx.CLASSES_ROOT}\{sck}\shell";
+        }
+
+        /// <summary>子项所处环境路径，用于新建对话框补全命令参数</summary>
+        public static string GetSubScenePath(string parentPath)
+            => RegistryEx.GetParentPath(RegistryEx.GetParentPath(parentPath));
+
+        /// <summary>公有模式下SubCommands引用的项目名（有序）</summary>
+        public static List<string> LoadSubItemOrder(string parentPath)
+        {
+            List<string> names = new List<string>();
+            string value = Registry.GetValue(parentPath, "SubCommands", null)?.ToString() ?? string.Empty;
+            foreach(string part in value.Split(';'))
+            {
+                string name = part.TrimStart();
+                if(!string.IsNullOrEmpty(name)) names.Add(name);
+            }
+            return names;
+        }
+
+        public static void SaveSubItemOrder(string parentPath, IEnumerable<string> keyNames)
+            => Registry.SetValue(parentPath, "SubCommands", string.Join(";", keyNames.ToArray()));
+
+        /// <summary>加载多级菜单子项列表（有序）</summary>
+        public static List<ShellSubItemEntry> LoadSubItems(string parentPath, ShellSubMenuMode mode)
+        {
+            List<ShellSubItemEntry> list = new List<ShellSubItemEntry>();
+            if(mode == ShellSubMenuMode.Public)
+            {
+                foreach(string keyName in LoadSubItemOrder(parentPath))
+                {
+                    if(keyName == "|")
+                    {
+                        list.Add(new ShellSubItemEntry { KeyName = keyName, IsSeparator = true, Title = AppString.Other.Separator });
+                        continue;
+                    }
+                    string regPath = $@"{CommandStorePath}\{keyName}";
+                    using(RegistryKey key = RegistryEx.GetRegistryKey(regPath))
+                    {
+                        if(key == null)
+                        {
+                            list.Add(new ShellSubItemEntry { KeyName = keyName, IsInvalid = true,
+                                Title = $"{AppString.Other.InvalidItem} {keyName}" });
+                            continue;
+                        }
+                    }
+                    list.Add(CreateSubItemEntry(regPath, keyName, true));
+                }
+                return list;
+            }
+
+            string shellPath = GetSubShellPath(parentPath);
+            using(RegistryKey shellKey = RegistryEx.GetRegistryKey(shellPath))
+            {
+                if(shellKey == null) return list;
+                foreach(string keyName in shellKey.GetSubKeyNames())
+                {
+                    string regPath = $@"{shellPath}\{keyName}";
+                    if(Convert.ToInt32(Registry.GetValue(regPath, "CommandFlags", 0)) % 16 >= 8)
+                    {
+                        list.Add(new ShellSubItemEntry { KeyName = keyName, RegPath = regPath,
+                            IsSeparator = true, Title = AppString.Other.Separator });
+                        continue;
+                    }
+                    //与旧版一致：无名称的子项补写MUIVerb，否则资源管理器不显示
+                    if(Registry.GetValue(regPath, "MUIVerb", null) == null
+                        && string.IsNullOrEmpty(Registry.GetValue(regPath, "", null)?.ToString()))
+                    {
+                        Registry.SetValue(regPath, "MUIVerb", keyName);
+                    }
+                    list.Add(CreateSubItemEntry(regPath, keyName, false));
+                }
+            }
+            return list;
+        }
+
+        private static ShellSubItemEntry CreateSubItemEntry(string regPath, string keyName, bool isStore)
+        {
+            ShellMenuEntry entry = CreateShellEntry(regPath, isStore);
+            return new ShellSubItemEntry
+            {
+                KeyName = keyName,
+                RegPath = regPath,
+                Title = entry.Title,
+                Icon = entry.Icon,
+                IsMultiItem = entry.IsMultiItem,
+                Command = entry.IsMultiItem ? null : entry.Detail
+            };
+        }
+
+        /// <summary>母菜单shell键下的兄弟项目，供私有模式"从母菜单复制"</summary>
+        public static List<ShellMenuEntry> LoadParentShellItems(string parentShellPath, string excludeKeyName)
+        {
+            List<ShellMenuEntry> list = new List<ShellMenuEntry>();
+            using(RegistryKey shellKey = RegistryEx.GetRegistryKey(parentShellPath))
+            {
+                if(shellKey == null) return list;
+                foreach(string keyName in shellKey.GetSubKeyNames())
+                {
+                    if(keyName.Equals(excludeKeyName, StringComparison.OrdinalIgnoreCase)) continue;
+                    try { list.Add(CreateShellEntry($@"{parentShellPath}\{keyName}", false)); }
+                    catch { }
+                }
+            }
+            return list;
+        }
+
+        /// <summary>把shell键下的项目复制到目标shell键（同名自动加序号）</summary>
+        public static void CopyShellItems(string srcShellPath, string dstShellPath, IEnumerable<string> keyNames)
+        {
+            foreach(string keyName in keyNames)
+            {
+                string dstPath = ObjectPath.GetNewPathWithIndex($@"{dstShellPath}\{keyName}", ObjectPath.PathType.Registry);
+                RegistryEx.CopyTo($@"{srcShellPath}\{keyName}", dstPath);
+            }
+        }
+
+        /// <summary>交换两个相邻子项的注册表位置（私有模式排序）</summary>
+        public static void MoveShellItems(string regPath1, string regPath2)
+        {
+            string tempPath = ObjectPath.GetNewPathWithIndex(regPath1, ObjectPath.PathType.Registry);
+            RegistryEx.MoveTo(regPath1, tempPath);
+            RegistryEx.MoveTo(regPath2, regPath1);
+            RegistryEx.MoveTo(tempPath, regPath2);
+        }
+
+        /// <summary>私有模式下新建分隔符（CommandFlags低4位为8的空项），返回其注册表路径</summary>
+        public static string AddSubItemSeparator(string shellPath, string neighborPath)
+        {
+            string basePath = string.IsNullOrEmpty(neighborPath) ? $@"{shellPath}\Item" : neighborPath;
+            string regPath = ObjectPath.GetNewPathWithIndex(basePath, ObjectPath.PathType.Registry);
+            Registry.SetValue(regPath, "CommandFlags", 0x8, RegistryValueKind.DWord);
+            return regPath;
+        }
+
+        /// <summary>设置子项显示名称（MUIVerb）</summary>
+        public static void SetShellText(string regPath, string text)
+            => Registry.SetValue(regPath, "MUIVerb", text);
 
         // ===== 菜单分析 =====
 

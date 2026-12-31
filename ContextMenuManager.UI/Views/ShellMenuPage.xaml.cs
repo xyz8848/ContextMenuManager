@@ -622,6 +622,10 @@ namespace ContextMenuManager.UI.Views
             ItemCollection items = menu.Items;
 
             AddAsyncAction(items, AppString.Menu.ChangeText, () => ChangeShellTextAsync(vm, state));
+            if(state.IsMultiItem)
+            {
+                AddAction(items, AppString.Tip.EditSubItems, () => OpenSubItemsEditorAsync(entry));
+            }
             items.Add(new Separator());
 
             MenuItem iconMenu = new MenuItem { Header = AppString.Menu.ItemIcon };
@@ -826,6 +830,25 @@ namespace ContextMenuManager.UI.Views
                 return;
             }
             await ReloadAsync();
+        }
+
+        private async void OpenSubItemsEditorAsync(ShellMenuEntry entry)
+        {
+            Dialogs.ShellSubMenuDialog dlg = new Dialogs.ShellSubMenuDialog(entry.RegPath, entry.Title)
+            {
+                Owner = Window.GetWindow(this)
+            };
+            dlg.ShowDialog();
+            await ReloadAsync();
+        }
+
+        private void SubItemsButton_Click(object sender, RoutedEventArgs e)
+        {
+            if((sender as FrameworkElement)?.DataContext is ShellEntryVm vm
+                && vm.Entry.Kind == ShellEntryKind.Shell && vm.Entry.IsMultiItem)
+            {
+                OpenSubItemsEditorAsync(vm.Entry);
+            }
         }
 
         private async Task ChangeShellIconAsync(ShellEntryVm vm)
@@ -1103,6 +1126,9 @@ namespace ContextMenuManager.UI.Views
         public string BadgeText { get; }
         public Visibility BadgeVisibility { get; }
         public Visibility ToggleVisibility { get; }
+        public bool HasSubItems => Entry.Kind == ShellEntryKind.Shell && Entry.IsMultiItem;
+        public Visibility SubItemsVisibility => HasSubItems ? Visibility.Visible : Visibility.Collapsed;
+        public string SubItemsToolTip => AppString.Tip.EditSubItems;
 
         public bool IsVisible
         {

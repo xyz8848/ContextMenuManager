@@ -15,11 +15,11 @@ namespace ContextMenuManager.UI.Dialogs
         private readonly ObservableCollection<StoreItemVm> items = new ObservableCollection<StoreItemVm>();
         private bool suppressAll;
 
-        public StoreItemsDialog(List<ShellMenuEntry> entries)
+        public StoreItemsDialog(List<ShellMenuEntry> entries, string title = null)
         {
             InitializeComponent();
-            Title = AppString.Tip.AddFromPublic;
-            lblTitle.Text = AppString.Tip.AddFromPublic;
+            Title = title ?? AppString.Tip.AddFromPublic;
+            lblTitle.Text = Title;
             chkAll.Content = AppString.Dialog.SelectAll;
             btnOk.Content = AppString.Dialog.Ok;
             btnCancel.Content = AppString.Dialog.Cancel;

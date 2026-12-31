@@ -216,6 +216,9 @@ namespace ContextMenuManager.Methods
             public static string VideoDirectory { get; set; }
             public static string AudioDirectory { get; set; }
             public static string EditSubItems { get; set; }
+            public static string AddReference { get; set; }
+            public static string AddFromParentMenu { get; set; }
+            public static string AddSeparator { get; set; }
             public static string DetailedEdit { get; set; }
             public static string CheckReference { get; set; }
             public static string CheckCopy { get; set; }
