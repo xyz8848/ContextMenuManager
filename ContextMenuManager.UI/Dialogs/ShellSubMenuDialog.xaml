@@ -14,8 +14,15 @@
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
 
-        <TextBlock x:Name="lblTitle" Grid.Row="0" FontSize="13" Margin="0,0,0,10"
-                   Foreground="{DynamicResource TextFillColorSecondaryBrush}" TextTrimming="CharacterEllipsis" />
+        <Grid Grid.Row="0" Margin="0,0,0,10">
+            <TextBlock x:Name="lblTitle" FontSize="13" Margin="0,0,40,0" VerticalAlignment="Center"
+                       Foreground="{DynamicResource TextFillColorSecondaryBrush}" TextTrimming="CharacterEllipsis" />
+            <ui:Button x:Name="btnClose" HorizontalAlignment="Right" VerticalAlignment="Center"
+                       Appearance="Transparent" Padding="6"
+                       Click="btnClose_Click" ToolTip="Close">
+                <ui:SymbolIcon Symbol="Dismiss24" />
+            </ui:Button>
+        </Grid>
 
         <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="0,0,0,10">
             <ui:Button x:Name="btnAddNew" Appearance="Primary" MinWidth="110" Margin="0,0,8,0" Click="btnAddNew_Click" />

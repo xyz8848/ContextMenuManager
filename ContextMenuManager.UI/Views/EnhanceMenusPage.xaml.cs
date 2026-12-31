@@ -50,6 +50,7 @@ namespace ContextMenuManager.UI.Views
                 DictBar.Visibility = Visibility.Collapsed;
                 Margin = new Thickness(16, 12, 16, 0);
             }
+            btnClose.ToolTip = AppString.General.Close;
             RowsHost.ItemsSource = rows;
             if(filterScenePath != null && XmlDicHelper.EnhanceMenuPathDic.TryGetValue(filterScenePath, out bool isUser))
             {

@@ -49,11 +49,30 @@ namespace ContextMenuManager.UI.Views
             suppressDictChange = false;
         }
 
-        /// <summary>嵌入弹窗时隐藏页面标题</summary>
+        /// <summary>嵌入弹窗时隐藏页面标题并显示关闭按钮</summary>
         public void SetEmbedded(bool embedded)
         {
             TitleText.Visibility = embedded ? Visibility.Collapsed : Visibility.Visible;
-            if(embedded) Margin = new Thickness(16, 12, 16, 0);
+            if(embedded)
+            {
+                Margin = new Thickness(16, 12, 16, 0);
+                ShowCloseButton = true;
+                btnClose.ToolTip = Methods.AppString.General.Close;
+            }
+        }
+
+        /// <summary>请求关闭宿主弹窗（仅当显示关闭按钮时可用）</summary>
+        public event Action CloseRequested;
+
+        public bool ShowCloseButton
+        {
+            get => btnClose.Visibility == Visibility.Visible;
+            set => btnClose.Visibility = value ? Visibility.Visible : Visibility.Collapsed;
+        }
+
+        private void btnClose_Click(object sender, RoutedEventArgs e)
+        {
+            CloseRequested?.Invoke();
         }
 
         public async Task LoadAsync(CancellationToken token)

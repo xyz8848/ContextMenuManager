@@ -3,7 +3,8 @@
   "name": "English",
   "strings": {
     "General": {
-      "AppName": "Windows Context Menu Manager"
+      "AppName": "Windows Context Menu Manager",
+      "Close": "Close"
     },
     "ToolBar": {
       "Home": "Classic Menu",

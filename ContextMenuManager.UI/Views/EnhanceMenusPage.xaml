@@ -48,7 +48,7 @@
             <TextBlock x:Name="TitleText" Style="{StaticResource PageTitleStyle}" />
             <ui:Button x:Name="btnClose" HorizontalAlignment="Right" VerticalAlignment="Center"
                        Appearance="Transparent" Padding="6" Visibility="Collapsed"
-                       Click="btnClose_Click" ToolTip="关闭">
+                       Click="btnClose_Click">
                 <ui:SymbolIcon Symbol="Dismiss24" />
             </ui:Button>
         </Grid>

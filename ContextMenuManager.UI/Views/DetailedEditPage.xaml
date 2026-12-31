@@ -9,7 +9,14 @@
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
 
-        <TextBlock x:Name="TitleText" Grid.Row="0" Style="{StaticResource PageTitleStyle}" />
+        <Grid Grid.Row="0">
+            <TextBlock x:Name="TitleText" Style="{StaticResource PageTitleStyle}" />
+            <ui:Button x:Name="btnClose" HorizontalAlignment="Right" VerticalAlignment="Center"
+                       Appearance="Transparent" Padding="6" Visibility="Collapsed"
+                       Click="btnClose_Click" ToolTip="Close">
+                <ui:SymbolIcon Symbol="Dismiss24" />
+            </ui:Button>
+        </Grid>
 
         <Border x:Name="DictBar" Grid.Row="1" Style="{StaticResource CardRowStyle}" Padding="16,10" Margin="0,0,0,6">
             <Grid>

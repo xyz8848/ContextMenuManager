@@ -12,7 +12,7 @@
                    Foreground="{DynamicResource TextFillColorSecondaryBrush}" Visibility="Collapsed" />
         <ComboBox x:Name="cmbExtension" IsEditable="True" MaxDropDownHeight="280" />
         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,16,0,0">
-            <ui:Button x:Name="btnCancel" MinWidth="88" Margin="0,0,8,0" Click="Cancel_Click" />
+            <ui:Button x:Name="btnCancel" MinWidth="88" Margin="0,0,8,0" Click="Cancel_Click" IsCancel="True" />
             <ui:Button x:Name="btnOk" Appearance="Primary" MinWidth="88" Click="Ok_Click" IsDefault="True" />
         </StackPanel>
     </StackPanel>

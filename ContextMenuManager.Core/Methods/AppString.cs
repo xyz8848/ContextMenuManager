@@ -50,6 +50,7 @@ namespace ContextMenuManager.Methods
         public static class General
         {
             public static string AppName { get; set; }
+            public static string Close { get; set; }
         }
 
         /// <summary>工具栏</summary>

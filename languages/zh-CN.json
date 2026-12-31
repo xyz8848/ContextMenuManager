@@ -3,7 +3,8 @@
   "name": "简体中文",
   "strings": {
     "General": {
-      "AppName": "Windows右键管理"
+      "AppName": "Windows右键管理",
+      "Close": "关闭"
     },
     "ToolBar": {
       "Home": "经典菜单",

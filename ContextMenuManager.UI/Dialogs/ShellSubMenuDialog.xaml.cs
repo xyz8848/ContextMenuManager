@@ -34,9 +34,16 @@ namespace ContextMenuManager.UI.Dialogs
             btnAddRef.Content = AppString.Dialog.AddReference;
             btnAddSep.Content = AppString.Dialog.AddSeparator;
             btnAddSep.ToolTip = AppString.Tip.AddSeparator;
+            btnClose.ToolTip = AppString.General.Close;
             ItemsHost.ItemsSource = items;
             Loaded += async (s, e) => await InitializeAsync();
+            PreviewKeyDown += (s, e) =>
+            {
+                if(e.Key == Key.Escape) Close();
+            };
         }
+
+        private void btnClose_Click(object sender, RoutedEventArgs e) => Close();
 
         private async Task InitializeAsync()
         {

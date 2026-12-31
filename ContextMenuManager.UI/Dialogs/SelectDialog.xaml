@@ -15,7 +15,7 @@
         <ListBox x:Name="ItemList" MaxHeight="320" DisplayMemberPath="."
                  BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}" BorderThickness="1" />
         <StackPanel Grid.Row="1" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,16,0,0">
-            <ui:Button x:Name="btnCancel" MinWidth="88" Margin="0,0,8,0" Click="Cancel_Click" />
+            <ui:Button x:Name="btnCancel" MinWidth="88" Margin="0,0,8,0" Click="Cancel_Click" IsCancel="True" />
             <ui:Button x:Name="btnOk" Appearance="Primary" MinWidth="88" Click="Ok_Click" IsDefault="True" />
         </StackPanel>
     </Grid>
