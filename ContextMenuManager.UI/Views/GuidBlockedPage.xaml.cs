@@ -1,6 +1,7 @@
 using BluePointLilac.Methods;
 using ContextMenuManager.Controls;
 using ContextMenuManager.Methods;
+using ContextMenuManager.UI.Dialogs;
 using ContextMenuManager.UI.Services;
 using Microsoft.Win32;
 using System;
@@ -117,6 +118,10 @@ namespace ContextMenuManager.UI.Views
             if((sender as FrameworkElement)?.DataContext is not GuidBlockedItemViewModel vm) return;
             ContextMenu menu = new ContextMenu();
             AddMenuItem(menu, AppString.Menu.CopyGuid, () => CopyText(vm.Value));
+            if(vm.HasGuid)
+            {
+                AddMenuItem(menu, AppString.Menu.AddGuidDic, async () => await EditGuidDicAsync(vm));
+            }
             AddMenuItem(menu, AppString.Menu.RegistryLocation, () => JumpRegistry(vm));
             if(!string.IsNullOrEmpty(vm.FilePath))
             {
@@ -161,6 +166,38 @@ namespace ContextMenuManager.UI.Views
                 string clsidPath = GuidInfo.GetClsidPath(vm.Guid);
                 if(clsidPath != null) ExternalProgram.JumpRegEdit(clsidPath, null, AppConfig.OpenMoreRegedit);
             }
+        }
+
+        private async Task EditGuidDicAsync(GuidBlockedItemViewModel vm)
+        {
+            AddGuidDicDialog dlg = new AddGuidDicDialog(vm.Guid) { Owner = Window.GetWindow(this) };
+            bool ok = dlg.ShowDialog() == true;
+            if(!ok)
+            {
+                if(!dlg.IsDelete) return;
+                try
+                {
+                    await Task.Run(() => GuidDicService.Delete(vm.Guid));
+                }
+                catch(Exception ex)
+                {
+                    await AppDialog.ShowErrorAsync(ex);
+                    return;
+                }
+                await LoadAsync(CancellationToken.None);
+                return;
+            }
+            string text = ResourceString.GetDirectString(dlg.ItemText);
+            try
+            {
+                await Task.Run(() => GuidDicService.Save(vm.Guid, text, dlg.IconLocation));
+            }
+            catch(Exception ex)
+            {
+                await AppDialog.ShowErrorAsync(ex);
+                return;
+            }
+            await LoadAsync(CancellationToken.None);
         }
 
         private async Task DeleteAsync(GuidBlockedItemViewModel vm)

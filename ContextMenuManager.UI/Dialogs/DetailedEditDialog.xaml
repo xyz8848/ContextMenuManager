@@ -1,0 +1,12 @@
+<ui:FluentWindow x:Class="ContextMenuManager.UI.Dialogs.DetailedEditDialog"
+                 xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                 xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                 xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+                 xmlns:views="clr-namespace:ContextMenuManager.UI.Views"
+                 Width="680" Height="600" MinWidth="480" MinHeight="360"
+                 WindowStartupLocation="CenterOwner" ShowInTaskbar="False"
+                 WindowBackdropType="Mica" WindowCornerPreference="Round"
+                 Background="{DynamicResource ApplicationBackgroundBrush}"
+                 Foreground="{DynamicResource TextFillColorPrimaryBrush}">
+    <views:DetailedEditPage x:Name="page" />
+</ui:FluentWindow>

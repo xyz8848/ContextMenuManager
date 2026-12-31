@@ -9,6 +9,11 @@
     <RootNamespace>ContextMenuManager.UI</RootNamespace>
     <AssemblyName>ContextMenuManager.UI</AssemblyName>
     <LangVersion>latest</LangVersion>
+    <Version>3.3.3.1</Version>
+    <AssemblyVersion>3.3.3.1</AssemblyVersion>
+    <FileVersion>3.3.3.1</FileVersion>
+    <InformationalVersion>3.3.3.1</InformationalVersion>
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
     <ImplicitUsings>disable</ImplicitUsings>
     <Nullable>disable</Nullable>
     <ApplicationManifest>app.manifest</ApplicationManifest>

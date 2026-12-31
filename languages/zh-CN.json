@@ -126,6 +126,8 @@
     },
     "Dialog": {
       "Browse": "浏览",
+      "Select": "选择",
+      "IconIndex": "图标索引（负数为资源ID）",
       "Program": "程序",
       "AllFiles": "所有文件",
       "RegistryFile": "注册表文件",

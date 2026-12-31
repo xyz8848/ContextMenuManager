@@ -187,6 +187,8 @@ namespace ContextMenuManager.Methods
         public static class Dialog
         {
             public static string Browse { get; set; }
+            public static string Select { get; set; }
+            public static string IconIndex { get; set; }
             public static string Program { get; set; }
             public static string AllFiles { get; set; }
             public static string RegistryFile { get; set; }

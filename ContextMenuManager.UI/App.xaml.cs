@@ -14,6 +14,8 @@ namespace ContextMenuManager.UI
             try
             {
                 AppString.Load(AppConfig.LanguagePath);
+                XmlDicHelper.ReloadDics();
+                GuidInfo.ReloadDics();
             }
             catch(Exception ex)
             {

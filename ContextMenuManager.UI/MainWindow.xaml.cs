@@ -34,7 +34,14 @@ namespace ContextMenuManager.UI
             groups = NavigationTree.Build();
             NavGroups.ItemsSource = groups;
             ShellRestartService.RestartRequested += OnRestartRequested;
+            NavigationRequest.NavigateRequested += OnNavigateRequested;
             Loaded += MainWindow_Loaded;
+        }
+
+        private async void OnNavigateRequested(string key)
+        {
+            NavItem item = groups.SelectMany(g => g.Items).FirstOrDefault(i => !i.IsSpacer && i.Key == key);
+            if(item != null) await SelectAsync(item);
         }
 
         private void OnRestartRequested()
@@ -64,6 +71,7 @@ namespace ContextMenuManager.UI
             initialized = true;
             NavItem first = groups.SelectMany(g => g.Items).FirstOrDefault(i => !i.IsSpacer);
             if(first != null) await SelectAsync(first);
+            UpdateService.PeriodicCheck();
         }
 
         private void NavGroupHeader_Click(object sender, RoutedEventArgs e)
@@ -139,6 +147,7 @@ namespace ContextMenuManager.UI
 
         private static UserControl CreatePage(NavItem item)
         {
+            ShellScene scene;
             switch(item.Key)
             {
                 case "Win11.NewItems": return new Win11NewItemsPage();
@@ -147,10 +156,38 @@ namespace ContextMenuManager.UI
                 case "About.Language": return new LanguagePage();
                 case "About.Dictionaries": return new DictionariesPage();
                 case "Rule.GuidBlocked": return new GuidBlockedPage();
+                case "Rule.EnhanceMenu": return new EnhanceMenusPage(null, false);
+                case "Rule.DetailedEdit": return new DetailedEditPage();
                 case "Rule.OpenWith": return new OpenWithPage();
+                case "Rule.IEMenu": return new IeMenuPage();
+                case "Rule.WinX": return new WinXPage();
                 case "About.App": return new AboutPage();
+                case "Classic.SendTo": return new SendToPage();
+                case "Classic.New": return new ShellNewPage();
+                case "Classic.File": scene = ShellScene.File; break;
+                case "Classic.Folder": scene = ShellScene.Folder; break;
+                case "Classic.Directory": scene = ShellScene.Directory; break;
+                case "Classic.Background": scene = ShellScene.Background; break;
+                case "Classic.Desktop": scene = ShellScene.Desktop; break;
+                case "Classic.Drive": scene = ShellScene.Drive; break;
+                case "Classic.AllObjects": scene = ShellScene.AllObjects; break;
+                case "Classic.Computer": scene = ShellScene.Computer; break;
+                case "Classic.RecycleBin": scene = ShellScene.RecycleBin; break;
+                case "Classic.Library": scene = ShellScene.Library; break;
+                case "Type.LnkFile": scene = ShellScene.LnkFile; break;
+                case "Type.UwpLnk": scene = ShellScene.UwpLnk; break;
+                case "Type.ExeFile": scene = ShellScene.ExeFile; break;
+                case "Type.CustomExtension": scene = ShellScene.CustomExtension; break;
+                case "Type.PerceivedType": scene = ShellScene.PerceivedType; break;
+                case "Type.DirectoryType": scene = ShellScene.DirectoryType; break;
+                case "Type.UnknownType": scene = ShellScene.UnknownType; break;
+                case "Type.MenuAnalysis": scene = ShellScene.MenuAnalysis; break;
+                case "Rule.DragDrop": scene = ShellScene.DragDrop; break;
+                case "Rule.PublicReferences": scene = ShellScene.CommandStore; break;
+                case "Rule.CustomRegPath": scene = ShellScene.CustomRegPath; break;
                 default: return new PlaceholderPage(item.Title);
             }
+            return new ShellMenuPage(item.Title, scene);
         }
     }
 }

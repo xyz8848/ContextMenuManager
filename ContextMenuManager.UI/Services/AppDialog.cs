@@ -10,12 +10,24 @@ namespace ContextMenuManager.UI.Services
     {
         private static Window Owner => Application.Current?.MainWindow;
 
+        private static System.Windows.Controls.TextBlock CreateMessageText(string message)
+        {
+            System.Windows.Controls.TextBlock text = new System.Windows.Controls.TextBlock
+            {
+                Text = message,
+                TextWrapping = TextWrapping.Wrap,
+                MaxWidth = 480
+            };
+            text.SetResourceReference(System.Windows.Controls.TextBlock.ForegroundProperty, "TextFillColorPrimaryBrush");
+            return text;
+        }
+
         public static async Task AlertAsync(string message)
         {
             Wpf.Ui.Controls.MessageBox box = new Wpf.Ui.Controls.MessageBox
             {
                 Title = ContextMenuManager.Methods.AppString.General.AppName,
-                Content = message,
+                Content = CreateMessageText(message),
                 Owner = Owner,
                 PrimaryButtonText = ContextMenuManager.Methods.AppString.Dialog.Ok,
                 IsSecondaryButtonEnabled = false,
@@ -24,15 +36,22 @@ namespace ContextMenuManager.UI.Services
             await box.ShowDialogAsync();
         }
 
-        public static async Task<bool> ConfirmAsync(string message)
+        public static Task<bool> ConfirmAsync(string message)
+        {
+            return ConfirmExAsync(message, ContextMenuManager.Methods.AppString.Dialog.Ok,
+                ContextMenuManager.Methods.AppString.Dialog.Cancel);
+        }
+
+        /// <summary>自定义按钮文字的双按钮确认框，主按钮返回 true</summary>
+        public static async Task<bool> ConfirmExAsync(string message, string primaryText, string secondaryText)
         {
             Wpf.Ui.Controls.MessageBox box = new Wpf.Ui.Controls.MessageBox
             {
                 Title = ContextMenuManager.Methods.AppString.General.AppName,
-                Content = message,
+                Content = CreateMessageText(message),
                 Owner = Owner,
-                PrimaryButtonText = ContextMenuManager.Methods.AppString.Dialog.Ok,
-                SecondaryButtonText = ContextMenuManager.Methods.AppString.Dialog.Cancel,
+                PrimaryButtonText = primaryText,
+                SecondaryButtonText = secondaryText,
                 IsCloseButtonEnabled = false
             };
             Wpf.Ui.Controls.MessageBoxResult result = await box.ShowDialogAsync();

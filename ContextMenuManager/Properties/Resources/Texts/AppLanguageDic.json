@@ -126,6 +126,8 @@
     },
     "Dialog": {
       "Browse": "Browse",
+      "Select": "Select",
+      "IconIndex": "Icon index (negative number for resource ID)",
       "Program": "Program",
       "AllFiles": "All files",
       "RegistryFile": "Registry file",

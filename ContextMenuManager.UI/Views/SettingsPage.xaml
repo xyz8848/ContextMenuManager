@@ -3,14 +3,6 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml">
     <UserControl.Resources>
-        <Style x:Key="CardStyle" TargetType="Border">
-            <Setter Property="Margin" Value="0,0,0,8" />
-            <Setter Property="Padding" Value="16,12" />
-            <Setter Property="CornerRadius" Value="6" />
-            <Setter Property="Background" Value="{DynamicResource CardBackgroundFillColorDefaultBrush}" />
-            <Setter Property="BorderBrush" Value="{DynamicResource CardStrokeColorDefaultBrush}" />
-            <Setter Property="BorderThickness" Value="1" />
-        </Style>
         <Style x:Key="RowLabelStyle" TargetType="TextBlock">
             <Setter Property="FontSize" Value="14" />
             <Setter Property="VerticalAlignment" Value="Center" />
@@ -22,11 +14,68 @@
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
-        <TextBlock x:Name="TitleText" Grid.Row="0" FontSize="26" FontWeight="SemiBold" Margin="0,0,0,14"
-                   Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
+        <TextBlock x:Name="TitleText" Grid.Row="0" Style="{StaticResource PageTitleStyle}" />
         <ui:DynamicScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
             <StackPanel>
-                <Border Style="{StaticResource CardStyle}">
+                <Border Style="{StaticResource CardRowStyle}" Padding="16,12">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Grid.Column="0" VerticalAlignment="Center" Margin="0,0,16,0">
+                            <TextBlock x:Name="lblConfigPath" Style="{StaticResource RowTitleStyle}" />
+                            <TextBlock x:Name="ConfigPathText" Style="{StaticResource RowDetailStyle}" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                            <ComboBox x:Name="cmbConfigDir" Width="160" VerticalAlignment="Center"
+                                      SelectionChanged="cmbConfigDir_SelectionChanged" />
+                            <ui:Button x:Name="btnOpenConfig" Margin="8,0,0,0" VerticalAlignment="Center"
+                                       Click="btnOpenConfig_Click" />
+                        </StackPanel>
+                    </Grid>
+                </Border>
+                <Border Style="{StaticResource CardRowStyle}">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock x:Name="lblUpdate" Grid.Column="0" Style="{StaticResource RowLabelStyle}" />
+                        <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                            <ComboBox x:Name="cmbUpdate" Width="140" VerticalAlignment="Center"
+                                      SelectionChanged="cmbUpdate_SelectionChanged" />
+                            <ui:Button x:Name="btnUpdate" Margin="8,0,0,0" VerticalAlignment="Center"
+                                       Click="btnUpdate_Click" />
+                        </StackPanel>
+                    </Grid>
+                </Border>
+                <Border Style="{StaticResource CardRowStyle}">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock x:Name="lblEngine" Grid.Column="0" Style="{StaticResource RowLabelStyle}" />
+                        <ComboBox x:Name="cmbEngine" Grid.Column="1" Width="160" VerticalAlignment="Center"
+                                  SelectionChanged="cmbEngine_SelectionChanged" />
+                    </Grid>
+                </Border>
+                <Border Style="{StaticResource CardRowStyle}">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock x:Name="lblBackup" Grid.Column="0" Style="{StaticResource RowLabelStyle}" />
+                        <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                            <ui:ToggleSwitch x:Name="tglBackup" VerticalAlignment="Center" />
+                            <ui:Button x:Name="btnBackupDir" Margin="8,0,0,0" VerticalAlignment="Center"
+                                       Click="btnBackupDir_Click" />
+                        </StackPanel>
+                    </Grid>
+                </Border>
+                <Border Style="{StaticResource CardRowStyle}">
                     <Grid>
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*" />
@@ -36,7 +85,17 @@
                         <ui:ToggleSwitch x:Name="tglTopMost" Grid.Column="1" VerticalAlignment="Center" />
                     </Grid>
                 </Border>
-                <Border Style="{StaticResource CardStyle}">
+                <Border Style="{StaticResource CardRowStyle}">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock x:Name="lblProtect" Grid.Column="0" Style="{StaticResource RowLabelStyle}" />
+                        <ui:ToggleSwitch x:Name="tglProtect" Grid.Column="1" VerticalAlignment="Center" />
+                    </Grid>
+                </Border>
+                <Border Style="{StaticResource CardRowStyle}">
                     <Grid>
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*" />
@@ -46,7 +105,7 @@
                         <ui:ToggleSwitch x:Name="tglShowFilePath" Grid.Column="1" VerticalAlignment="Center" />
                     </Grid>
                 </Border>
-                <Border Style="{StaticResource CardStyle}">
+                <Border Style="{StaticResource CardRowStyle}">
                     <Grid>
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*" />
@@ -56,7 +115,17 @@
                         <ui:ToggleSwitch x:Name="tglHideDisabledItems" Grid.Column="1" VerticalAlignment="Center" />
                     </Grid>
                 </Border>
-                <Border Style="{StaticResource CardStyle}">
+                <Border Style="{StaticResource CardRowStyle}">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock x:Name="lblHideSysStoreItems" Grid.Column="0" Style="{StaticResource RowLabelStyle}" />
+                        <ui:ToggleSwitch x:Name="tglHideSysStoreItems" Grid.Column="1" VerticalAlignment="Center" />
+                    </Grid>
+                </Border>
+                <Border Style="{StaticResource CardRowStyle}">
                     <Grid>
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*" />
@@ -66,7 +135,7 @@
                         <ui:ToggleSwitch x:Name="tglOpenMoreRegedit" Grid.Column="1" VerticalAlignment="Center" />
                     </Grid>
                 </Border>
-                <Border Style="{StaticResource CardStyle}">
+                <Border Style="{StaticResource CardRowStyle}">
                     <Grid>
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*" />
@@ -76,18 +145,14 @@
                         <ui:ToggleSwitch x:Name="tglOpenMoreExplorer" Grid.Column="1" VerticalAlignment="Center" />
                     </Grid>
                 </Border>
-                <Border Style="{StaticResource CardStyle}" Margin="0,12,0,0">
+                <Border Style="{StaticResource CardRowStyle}">
                     <Grid>
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*" />
                             <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
-                        <StackPanel Grid.Column="0" VerticalAlignment="Center" Margin="0,0,16,0">
-                            <TextBlock x:Name="lblConfigPath" Style="{StaticResource RowLabelStyle}" />
-                            <TextBlock x:Name="ConfigPathText" FontSize="12" Margin="0,2,0,0" TextTrimming="CharacterEllipsis"
-                                       Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
-                        </StackPanel>
-                        <ui:Button x:Name="btnOpenConfig" Grid.Column="1" VerticalAlignment="Center" Appearance="Primary" />
+                        <TextBlock x:Name="lblWinXSortable" Grid.Column="0" Style="{StaticResource RowLabelStyle}" />
+                        <ui:ToggleSwitch x:Name="tglWinXSortable" Grid.Column="1" VerticalAlignment="Center" />
                     </Grid>
                 </Border>
             </StackPanel>
