@@ -37,13 +37,10 @@ namespace ContextMenuManager.UI.Views
             btnBackupDir.Content = AppString.Menu.FileLocation;
             btnUpdate.Content = AppString.Tip.ImmediatelyCheck;
 
-            ToolTipService.SetToolTip(cmbConfigDir, AppString.Tip.ConfigPath);
             ToolTipService.SetToolTip(btnOpenConfig, AppString.Menu.FileLocation);
             ToolTipService.SetToolTip(btnBackupDir, AppString.Menu.FileLocation);
             ToolTipService.SetToolTip(btnUpdate, AppString.Tip.ImmediatelyCheck);
 
-            cmbConfigDir.Items.Add(AppString.Other.AppDataDir);
-            cmbConfigDir.Items.Add(AppString.Other.AppDir);
             cmbUpdate.Items.Add(AppString.Other.OnceAWeek);
             cmbUpdate.Items.Add(AppString.Other.OnceAMonth);
             cmbUpdate.Items.Add(AppString.Other.OnceASeason);
@@ -85,31 +82,6 @@ namespace ContextMenuManager.UI.Views
                 initializing = true;
                 toggle.IsChecked = !value;
                 initializing = false;
-                await AppDialog.ShowErrorAsync(ex);
-            }
-        }
-
-        private async void cmbConfigDir_SelectionChanged(object sender, SelectionChangedEventArgs e)
-        {
-            if(initializing) return;
-            int index = cmbConfigDir.SelectedIndex;
-            if(index < 0) return;
-            string newPath = index == 0 ? AppConfig.AppDataConfigDir : AppConfig.AppConfigDir;
-            if(string.Equals(newPath, AppConfig.ConfigDir, StringComparison.OrdinalIgnoreCase)) return;
-            if(!await AppDialog.ConfirmAsync(AppString.Message.RestartApp))
-            {
-                SetConfigIndex();
-                return;
-            }
-            try
-            {
-                DirectoryEx.CopyTo(AppConfig.ConfigDir, newPath);
-                Directory.Delete(AppConfig.ConfigDir, true);
-                SingleInstance.Restart();
-            }
-            catch(Exception ex)
-            {
-                SetConfigIndex();
                 await AppDialog.ShowErrorAsync(ex);
             }
         }
@@ -177,14 +149,6 @@ namespace ContextMenuManager.UI.Views
             ExternalProgram.OpenDirectory(AppConfig.BackupDir);
         }
 
-        private void SetConfigIndex()
-        {
-            bool old = initializing;
-            initializing = true;
-            cmbConfigDir.SelectedIndex = AppConfig.SaveToAppDir ? 1 : 0;
-            initializing = old;
-        }
-
         private void SetUpdateIndex()
         {
             int index = 1;
@@ -219,7 +183,6 @@ namespace ContextMenuManager.UI.Views
         {
             initializing = true;
             ConfigPathText.Text = AppConfig.ConfigDir;
-            SetConfigIndex();
             SetUpdateIndex();
             SetEngineIndex();
             tglBackup.IsChecked = AppConfig.AutoBackup;

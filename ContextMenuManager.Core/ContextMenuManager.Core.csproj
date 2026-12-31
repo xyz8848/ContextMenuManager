@@ -17,4 +17,11 @@
     <InternalsVisibleTo Include="ContextMenuManager" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- 随程序发布的语言文件内嵌资源：配置目录缺失语言文件时从程序集读取 -->
+    <EmbeddedResource Include="..\languages\*.json">
+      <LogicalName>Languages.%(Filename)%(Extension)</LogicalName>
+    </EmbeddedResource>
+  </ItemGroup>
+
 </Project>

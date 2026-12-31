@@ -12,11 +12,14 @@ namespace ContextMenuManager.Methods
         private static LanguageFile UserLanguage;
 
         /// <summary>显式加载语言文本：用户语言优先，缺失时回退到内置英文基准</summary>
-        /// <param name="languagePath">用户语言文件路径，为空时只加载内置基准</param>
-        public static void Load(string languagePath)
+        /// <param name="languagePath">用户语言文件路径，为空时改用languageJson</param>
+        /// <param name="languageJson">内嵌语言资源内容，languagePath为空时生效</param>
+        public static void Load(string languagePath, string languageJson = null)
         {
             BaseLanguage = LanguageFile.Parse(Properties.Resources.AppLanguageDic, "AppLanguageDic.json");
-            UserLanguage = string.IsNullOrWhiteSpace(languagePath) ? null : LanguageFile.LoadFile(languagePath);
+            UserLanguage = !string.IsNullOrWhiteSpace(languagePath) ? LanguageFile.LoadFile(languagePath)
+                : !string.IsNullOrWhiteSpace(languageJson) ? LanguageFile.Parse(languageJson, $"{AppConfig.Language}.json")
+                : null;
             List<string> missingKeys = new List<string>();
             foreach(Type type in typeof(AppString).GetNestedTypes())
             {
@@ -296,7 +299,6 @@ namespace ContextMenuManager.Methods
             public static string AddFromParentMenu { get; set; }
             public static string DeleteGuidDic { get; set; }
             public static string LockNewMenu { get; set; }
-            public static string ConfigPath { get; set; }
             public static string CommandFiles { get; set; }
             public static string CreateGroup { get; set; }
             public static string DropOrSelectObject { get; set; }
@@ -331,8 +333,6 @@ namespace ContextMenuManager.Methods
             public static string AboutApp { get; set; }
             public static string Dictionaries { get; set; }
             public static string ConfigPath { get; set; }
-            public static string AppDataDir { get; set; }
-            public static string AppDir { get; set; }
             public static string AutoBackup { get; set; }
             public static string SetUpdateFrequency { get; set; }
             public static string OnceAWeek { get; set; }

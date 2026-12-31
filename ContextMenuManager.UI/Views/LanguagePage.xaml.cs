@@ -5,6 +5,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
@@ -70,6 +71,26 @@ namespace ContextMenuManager.UI.Views
                         {
                             errors.Add($"{Path.GetFileName(fileName)}: {ex.Message}");
                         }
+                    }
+                }
+                //内嵌语言兜底：配置目录无同名文件时也可选用，全新安装即有完整翻译
+                foreach(KeyValuePair<string, string> kv in AppConfig.EmbeddedLanguages)
+                {
+                    if(list.Any(l => l.Code.Equals(kv.Key, StringComparison.OrdinalIgnoreCase))) continue;
+                    token.ThrowIfCancellationRequested();
+                    try
+                    {
+                        LanguageFile file = LanguageFile.Parse(kv.Value, $"{kv.Key}.json");
+                        list.Add(new LanguageOption
+                        {
+                            Code = kv.Key,
+                            Display = $"{file.Language} {file.Name}",
+                            File = file
+                        });
+                    }
+                    catch(Exception ex)
+                    {
+                        errors.Add($"{kv.Key}.json: {ex.Message}");
                     }
                 }
                 return list;

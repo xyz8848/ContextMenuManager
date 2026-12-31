@@ -5,6 +5,7 @@ using System.Drawing;
 using System.Globalization;
 using System.IO;
 using System.Linq;
+using System.Reflection;
 using System.Windows.Forms;
 
 namespace ContextMenuManager.Methods
@@ -13,6 +14,8 @@ namespace ContextMenuManager.Methods
     {
         static AppConfig()
         {
+            LoadEmbeddedLanguages();
+            MigrateLegacyPortableConfig();
             CreateDirectory();
             ReloadConfig();
             LoadLanguage();
@@ -22,12 +25,9 @@ namespace ContextMenuManager.Methods
         public const string GithubLatest = GithubRepo + "/releases/latest";
         public const string GithubLatestApi = "https://api.github.com/repos/xyz8848/ContextMenuManager/releases/latest";
 
-        public static readonly string AppConfigDir = $@"{Application.StartupPath}\Config";
+        /// <summary>配置目录固定为AppData，exe旁不再保存任何配置</summary>
         public static readonly string AppDataDir = Environment.ExpandEnvironmentVariables(@"%AppData%\ContextMenuManager");
-        public static readonly string AppDataConfigDir = $@"{AppDataDir}\Config";
-        public static readonly string ConfigDir = Directory.Exists(AppConfigDir) ? AppConfigDir : AppDataConfigDir;
-        public static readonly bool SaveToAppDir = ConfigDir == AppConfigDir;
-        public static readonly bool IsFirstRun = !Directory.Exists(ConfigDir);
+        public static readonly string ConfigDir = $@"{AppDataDir}\Config";
         public static string ConfigIni = $@"{ConfigDir}\Config.ini";
         public static string BackupDir = $@"{ConfigDir}\Backup";
         public static string LangsDir = $@"{ConfigDir}\Languages";
@@ -94,6 +94,39 @@ namespace ContextMenuManager.Methods
 
         private static readonly List<string> CreatedDirs = new List<string>();
 
+        /// <summary>
+        /// 迁移旧版便携模式遗留的exe旁Config目录：仅搬运用户数据(Config.ini、Backup、
+        /// Programs、Dictionaries\User、Languages)到AppData后删除旧目录；
+        /// 随包种子文件(Config\Dictionaries\Web)不迁移，词典缺失时App启动会从内嵌资源自愈。
+        /// </summary>
+        private static void MigrateLegacyPortableConfig()
+        {
+            try
+            {
+                string legacyDir = $@"{Application.StartupPath}\Config";
+                if(!File.Exists($@"{legacyDir}\Config.ini")) return;
+                CopyDirectory($@"{legacyDir}\Backup", BackupDir);
+                CopyDirectory($@"{legacyDir}\Programs", ProgramsDir);
+                CopyDirectory($@"{legacyDir}\Dictionaries\User", UserDicsDir);
+                CopyDirectory($@"{legacyDir}\Languages", LangsDir);
+                File.Copy($@"{legacyDir}\Config.ini", ConfigIni, true);
+                Directory.Delete(legacyDir, true);
+            }
+            catch { /*迁移失败不影响启动，下次运行重试*/ }
+        }
+
+        private static void CopyDirectory(string srcDirPath, string dstDirPath)
+        {
+            if(!Directory.Exists(srcDirPath)) return;
+            dstDirPath = Directory.CreateDirectory(dstDirPath).FullName;
+            foreach(string srcFile in Directory.GetFiles(srcDirPath, "*", SearchOption.AllDirectories))
+            {
+                string dstFile = $@"{dstDirPath}{srcFile.Substring(srcDirPath.Length)}";
+                Directory.CreateDirectory(Path.GetDirectoryName(dstFile));
+                File.Copy(srcFile, dstFile, true);
+            }
+        }
+
         private static void CreateDirectory()
         {
             foreach(string dirPath in new[] { AppDataDir, ConfigDir, ProgramsDir, BackupDir, LangsDir, DicsDir, WebDicsDir, UserDicsDir })
@@ -126,18 +159,52 @@ namespace ContextMenuManager.Methods
             if(language.Equals("default", StringComparison.OrdinalIgnoreCase))
             {
                 LanguagePath = "";
+                LanguageJson = null;
                 return;
             }
             if(language == "") language = CultureInfo.CurrentUICulture.Name;
             LanguagePath = $@"{LangsDir}\{language}.json";
-            if(!File.Exists(LanguagePath))
+            if(File.Exists(LanguagePath))
+            {
+                LanguageJson = null;
+                return;
+            }
+            //配置目录无语言文件时回退内嵌资源，全新AppData安装也有完整翻译
+            if(EmbeddedLanguages.TryGetValue(language, out string json))
             {
                 LanguagePath = "";
+                LanguageJson = json;
+            }
+            else
+            {
+                LanguagePath = "";
+                LanguageJson = null;
                 language = "";
             }
         }
 
         public static string LanguagePath { get; private set; }
+
+        /// <summary>无磁盘语言文件时的内嵌语言内容，与LanguagePath二选一</summary>
+        public static string LanguageJson { get; private set; }
+
+        /// <summary>随程序内嵌的语言资源，键为语言代码(如zh-CN)</summary>
+        public static readonly Dictionary<string, string> EmbeddedLanguages = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+
+        private static void LoadEmbeddedLanguages()
+        {
+            foreach(string name in Assembly.GetExecutingAssembly().GetManifestResourceNames())
+            {
+                const string prefix = "Languages.";
+                if(!name.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)) continue;
+                string code = Path.GetFileNameWithoutExtension(name.Substring(prefix.Length));
+                using(Stream stream = Assembly.GetExecutingAssembly().GetManifestResourceStream(name))
+                using(StreamReader reader = new StreamReader(stream))
+                {
+                    EmbeddedLanguages[code] = reader.ReadToEnd();
+                }
+            }
+        }
 
         private static string language;
         public static string Language

@@ -32,9 +32,7 @@
                             <TextBlock x:Name="ConfigPathText" Style="{StaticResource RowDetailStyle}" />
                         </StackPanel>
                         <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
-                            <ComboBox x:Name="cmbConfigDir" Width="160" VerticalAlignment="Center"
-                                      SelectionChanged="cmbConfigDir_SelectionChanged" />
-                            <ui:Button x:Name="btnOpenConfig" Margin="8,0,0,0" VerticalAlignment="Center"
+                            <ui:Button x:Name="btnOpenConfig" VerticalAlignment="Center"
                                        Click="btnOpenConfig_Click" />
                         </StackPanel>
                     </Grid>
