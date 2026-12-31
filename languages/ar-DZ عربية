@@ -457,6 +457,8 @@ GoToDownload = انتقل إلى التنزيل
 VersionIsLatest = لديك أحدث إصدار.
 
 WebDataReadFailed = فشل في جلب البيانات من الإنترنت.
+OperationFailed = فشلت العملية:\r\n%v1
+UpdateDataInvalid = بيانات التحديث غير صالحة، تعذر قراءة معلومات أحدث إصدار!
 
 OpenWebUrl = هل ترغب في فتح رابط URL؟
 

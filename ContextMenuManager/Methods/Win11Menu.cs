@@ -34,14 +34,17 @@ namespace ContextMenuManager.Methods
         {
             using(RegistryKey key = Registry.CurrentUser.CreateSubKey(InprocServer32Path))
             {
-                key?.SetValue(string.Empty, string.Empty, RegistryValueKind.String);
+                if(key == null) throw new InvalidOperationException("Failed to create registry key: " + InprocServer32Path);
+                key.SetValue(string.Empty, string.Empty, RegistryValueKind.String);
             }
+            if(!IsClassicMenuEnabled) throw new InvalidOperationException("Registry verification failed.");
         }
 
         /// <summary>恢复 Windows 11 默认的新式右键菜单（需重启资源管理器后生效）</summary>
         public static void RestoreDefaultMenu()
         {
             Registry.CurrentUser.DeleteSubKeyTree(ClsidPath, false);
+            if(IsClassicMenuEnabled) throw new InvalidOperationException("Registry verification failed.");
         }
 
         /// <summary>
@@ -124,15 +127,20 @@ namespace ContextMenuManager.Methods
             {
                 using(RegistryKey key = Registry.CurrentUser.CreateSubKey(BlockedPath))
                 {
-                    key?.SetValue(clsid, description ?? string.Empty, RegistryValueKind.String);
+                    if(key == null) throw new InvalidOperationException("Failed to create registry key: " + BlockedPath);
+                    key.SetValue(clsid, description ?? string.Empty, RegistryValueKind.String);
                 }
             }
             else
             {
                 using(RegistryKey key = Registry.CurrentUser.OpenSubKey(BlockedPath, true))
                 {
-                    key?.DeleteValue(clsid, false);
+                    if(key != null) key.DeleteValue(clsid, false);
                 }
+            }
+            if(IsNewMenuItemBlocked(clsid) != blocked)
+            {
+                throw new InvalidOperationException("Registry verification failed for " + clsid);
             }
         }
     }

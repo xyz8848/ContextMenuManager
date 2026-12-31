@@ -1,6 +1,7 @@
 using BluePointLilac.Controls;
 using BluePointLilac.Methods;
 using ContextMenuManager.Methods;
+using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.Windows.Forms;
@@ -19,8 +20,21 @@ namespace ContextMenuManager.Controls
             chkClassicMenu.CheckChanged += () =>
             {
                 if(loading) return;
-                if(chkClassicMenu.Checked) Win11Menu.EnableClassicMenu();
-                else Win11Menu.RestoreDefaultMenu();
+                bool enabled = chkClassicMenu.Checked;
+                try
+                {
+                    if(enabled) Win11Menu.EnableClassicMenu();
+                    else Win11Menu.RestoreDefaultMenu();
+                }
+                catch(Exception ex)
+                {
+                    loading = true;
+                    chkClassicMenu.Checked = !enabled;
+                    loading = false;
+                    UpdateStatusText();
+                    ShowOperationFailed(ex);
+                    return;
+                }
                 UpdateStatusText();
                 ExplorerRestarter.Show();
             };
@@ -71,9 +85,19 @@ namespace ContextMenuManager.Controls
             }
             else
             {
-                List<Win11NewMenuItem> items = Win11Menu.GetNewMenuItems();
+                Exception loadError = null;
+                List<Win11NewMenuItem> items = new List<Win11NewMenuItem>();
+                try
+                {
+                    items = Win11Menu.GetNewMenuItems();
+                    foreach(Win11NewMenuItem item in items) AddNewMenuItem(item);
+                }
+                catch(Exception ex) { loadError = ex; }
                 if(items.Count == 0) this.AddItem(mliNoNewMenuItems);
-                foreach(Win11NewMenuItem item in items) AddNewMenuItem(item);
+                this.ResumeLayout();
+                loading = false;
+                if(loadError != null) ShowOperationFailed(loadError);
+                return;
             }
             foreach(MyListItem item in this.Controls) item.HasImage = false;
             this.ResumeLayout();
@@ -94,7 +118,19 @@ namespace ContextMenuManager.Controls
             checkBox.CheckChanged += () =>
             {
                 if(loading) return;
-                Win11Menu.SetNewMenuItemBlocked(item.Clsid, !checkBox.Checked, item.Label);
+                bool blocked = !checkBox.Checked;
+                try
+                {
+                    Win11Menu.SetNewMenuItemBlocked(item.Clsid, blocked, item.Label);
+                }
+                catch(Exception ex)
+                {
+                    loading = true;
+                    checkBox.Checked = !checkBox.Checked;
+                    loading = false;
+                    ShowOperationFailed(ex);
+                    return;
+                }
                 ExplorerRestarter.Show();
             };
             this.AddItem(listItem);
@@ -106,6 +142,12 @@ namespace ContextMenuManager.Controls
             mliStatus.Text = Win11Menu.IsClassicMenuEnabled
                 ? AppString.Other.Win11CurrentClassic
                 : AppString.Other.Win11CurrentNew;
+        }
+
+        private void ShowOperationFailed(Exception ex)
+        {
+            AppMessageBox.Show(AppString.Message.OperationFailed.Replace("%v1", ex.Message),
+                MessageBoxButtons.OK, MessageBoxIcon.Error);
         }
     }
 }

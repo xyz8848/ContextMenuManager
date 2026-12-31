@@ -20,7 +20,11 @@ namespace ContextMenuManager.Methods
             if(time > DateTime.Today) return;
             AppConfig.LastCheckUpdateTime = DateTime.Today;
             Form owner = Application.OpenForms.Count > 0 ? Application.OpenForms[0] : null;
-            Task.Run(() => CheckUpdate(false, owner));
+            Task.Run(() =>
+            {
+                try { CheckUpdate(false, owner); }
+                catch { }//后台自动检查失败时不打扰用户
+            });
         }
 
         /// <summary>检查程序更新，检测到新版本后提醒用户前往浏览器下载</summary>
@@ -36,6 +40,18 @@ namespace ContextMenuManager.Methods
         /// <param name="owner">用于在UI线程弹出提醒的主窗体</param>
         private static void CheckUpdate(bool isManual, Form owner)
         {
+            try
+            {
+                CheckUpdateCore(isManual, owner);
+            }
+            catch(Exception ex)
+            {
+                ShowWebError(owner, isManual, ex.Message);
+            }
+        }
+
+        private static void CheckUpdateCore(bool isManual, Form owner)
+        {
             string tagName;
             string body;
             using(UAWebClient client = new UAWebClient())
@@ -48,21 +64,13 @@ namespace ContextMenuManager.Methods
 
             if(string.IsNullOrWhiteSpace(tagName))
             {
-                if(isManual)
-                {
-                    RunOnUi(owner, () =>
-                    {
-                        if(AppMessageBox.Show(AppString.Message.WebDataReadFailed + "\r\n"
-                            + AppString.Message.OpenWebUrl, MessageBoxButtons.OKCancel) != DialogResult.OK) return;
-                        ExternalProgram.OpenWebUrl(AppConfig.GithubLatest);
-                    });
-                }
+                if(isManual) ShowUpdateDataInvalid(owner);
                 return;
             }
 
             if(!Version.TryParse(tagName.Trim().TrimStart('v', 'V'), out Version webVer))
             {
-                if(isManual) RunOnUi(owner, () => AppMessageBox.Show(AppString.Message.WebDataReadFailed));
+                if(isManual) ShowUpdateDataInvalid(owner);
                 return;
             }
 
@@ -91,9 +99,33 @@ namespace ContextMenuManager.Methods
             });
         }
 
+        private static void ShowUpdateDataInvalid(Form owner)
+        {
+            RunOnUi(owner, () =>
+            {
+                string msg = AppString.Message.UpdateDataInvalid + "\r\n" + AppString.Message.OpenWebUrl;
+                if(AppMessageBox.Show(msg, MessageBoxButtons.OKCancel) != DialogResult.OK) return;
+                ExternalProgram.OpenWebUrl(AppConfig.GithubLatest);
+            });
+        }
+
+        private static void ShowWebError(Form owner, bool isManual, string detail)
+        {
+            if(!isManual) return;
+            RunOnUi(owner, () =>
+            {
+                string msg = AppString.Message.WebDataReadFailed;
+                if(!string.IsNullOrWhiteSpace(detail)) msg += "\r\n" + detail;
+                msg += "\r\n" + AppString.Message.OpenWebUrl;
+                if(AppMessageBox.Show(msg, MessageBoxButtons.OKCancel) != DialogResult.OK) return;
+                ExternalProgram.OpenWebUrl(AppConfig.GithubLatest);
+            });
+        }
+
         /// <summary>若当前不在UI线程则切换到UI线程执行</summary>
         private static void RunOnUi(Form owner, Action action)
         {
+            if(owner != null && owner.IsDisposed) return;
             if(owner != null && owner.IsHandleCreated && owner.InvokeRequired) owner.Invoke(action);
             else action();
         }

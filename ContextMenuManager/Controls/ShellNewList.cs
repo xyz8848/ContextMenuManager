@@ -166,50 +166,67 @@ namespace ContextMenuManager.Controls
                         }
                     }
 
-                    using(RegistryKey root = Registry.ClassesRoot)
-                    using(RegistryKey exKey = root.OpenSubKey(extension, true))
-                    using(RegistryKey snKey = exKey.CreateSubKey("ShellNew", true))
+                    byte[] bytes = GetWebShellNewData(extension, out string webError);
+                    if(webError != null)
                     {
-                        string defaultOpenMode = exKey.GetValue("")?.ToString();
-                        if(string.IsNullOrEmpty(defaultOpenMode)) exKey.SetValue("", openMode);
-
-                        byte[] bytes = GetWebShellNewData(extension);
-                        if(bytes != null) snKey.SetValue("Data", bytes, RegistryValueKind.Binary);
-                        else snKey.SetValue("NullFile", "", RegistryValueKind.String);
-
-                        ShellNewItem item = new ShellNewItem(this, snKey.Name);
-                        this.AddItem(item);
-                        item.Focus();
-                        if(item.ItemText.IsNullOrWhiteSpace())
+                        AppMessageBox.Show(AppString.Message.WebDataReadFailed + "\r\n" + webError);
+                    }
+                    try
+                    {
+                        using(RegistryKey root = Registry.ClassesRoot)
+                        using(RegistryKey exKey = root.OpenSubKey(extension, true))
+                        using(RegistryKey snKey = exKey.CreateSubKey("ShellNew", true))
                         {
-                            item.ItemText = FileExtension.GetExtentionInfo(FileExtension.AssocStr.FriendlyDocName, extension);
+                            string defaultOpenMode = exKey.GetValue("")?.ToString();
+                            if(string.IsNullOrEmpty(defaultOpenMode)) exKey.SetValue("", openMode);
+
+                            if(bytes != null) snKey.SetValue("Data", bytes, RegistryValueKind.Binary);
+                            else snKey.SetValue("NullFile", "", RegistryValueKind.String);
+
+                            ShellNewItem item = new ShellNewItem(this, snKey.Name);
+                            this.AddItem(item);
+                            item.Focus();
+                            if(item.ItemText.IsNullOrWhiteSpace())
+                            {
+                                item.ItemText = FileExtension.GetExtentionInfo(FileExtension.AssocStr.FriendlyDocName, extension);
+                            }
+                            if(ShellNewLockItem.IsLocked) this.SaveSorting();
                         }
-                        if(ShellNewLockItem.IsLocked) this.SaveSorting();
+                    }
+                    catch(Exception ex)
+                    {
+                        AppMessageBox.Show(AppString.Message.OperationFailed.Replace("%v1", ex.Message),
+                            MessageBoxButtons.OK, MessageBoxIcon.Error);
                     }
                 }
             };
         }
 
-        private static byte[] GetWebShellNewData(string extension)
+        private static byte[] GetWebShellNewData(string extension, out string error)
         {
-            using(UAWebClient client = new UAWebClient())
+            error = null;
+            try
             {
-                XmlDocument doc = client.GetWebJsonToXml(AppConfig.GithubShellNewApi);
-                if(doc == null) return null;
-                foreach(XmlNode node in doc.FirstChild.ChildNodes)
+                using(UAWebClient client = new UAWebClient())
                 {
-                    XmlNode nameXN = node.SelectSingleNode("name");
-                    string str = Path.GetExtension(nameXN.InnerText);
-                    if(string.Equals(str, extension, StringComparison.OrdinalIgnoreCase))
+                    XmlDocument doc = client.GetWebJsonToXml(AppConfig.GithubShellNewApi);
+                    foreach(XmlNode node in doc.FirstChild.ChildNodes)
                     {
-                        try
+                        XmlNode nameXN = node.SelectSingleNode("name");
+                        if(nameXN == null) continue;
+                        string str = Path.GetExtension(nameXN.InnerText);
+                        if(string.Equals(str, extension, StringComparison.OrdinalIgnoreCase))
                         {
                             string fileUrl = $"{AppConfig.GithubShellNewRawDir}/{nameXN.InnerText}";
                             return client.DownloadData(fileUrl);
                         }
-                        catch { return null; }
                     }
+                    return null;
                 }
+            }
+            catch(Exception ex)
+            {
+                error = ex.Message;
                 return null;
             }
         }

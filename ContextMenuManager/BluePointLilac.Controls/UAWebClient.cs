@@ -48,58 +48,48 @@ namespace BluePointLilac.Controls
             }
         }
 
-        /// <summary>获取网页文本</summary>
+        /// <summary>获取网页文本，失败时抛出异常</summary>
         public string GetWebString(string url)
         {
-            try
+            byte[] bytes = DownloadData(url);
+            using(StreamReader reader = new StreamReader(new MemoryStream(bytes), Encoding.UTF8, true))
             {
-                byte[] bytes = DownloadData(url);
-                using(StreamReader reader = new StreamReader(new MemoryStream(bytes), Encoding.UTF8, true))
-                {
-                    string str = reader.ReadToEnd();
-                    //统一换行符为当前系统换行符
-                    str = str.Replace("\r\n", "\n").Replace('\r', '\n').Replace("\n", Environment.NewLine);
-                    return str;
-                }
+                string str = reader.ReadToEnd();
+                //统一换行符为当前系统换行符
+                str = str.Replace("\r\n", "\n").Replace('\r', '\n').Replace("\n", Environment.NewLine);
+                return str;
             }
-            catch { return null; }
         }
 
-        /// <summary>将网络文本写入本地文件</summary>
+        /// <summary>将网络文本写入本地文件，失败时抛出异常</summary>
         /// <param name="filePath">本地文件路径</param>
         /// <param name="fileUrl">网络文件Raw路径</param>
-        public bool WebStringToFile(string filePath, string fileUrl)
+        public void WebStringToFile(string filePath, string fileUrl)
         {
             string contents = GetWebString(fileUrl);
-            bool flag = contents != null;
-            if(flag) File.WriteAllText(filePath, contents, Encoding.Unicode);
-            return flag;
+            File.WriteAllText(filePath, contents, Encoding.Unicode);
         }
 
-        /// <summary>获取网页Json文本并加工为Xml</summary>
+        /// <summary>获取网页Json文本并加工为Xml，失败时抛出异常</summary>
         /// <remarks>
         /// 保持与原 JsonReaderWriterFactory 相同的 XML 结构：
         /// 根元素为 &lt;root&gt;，对象属性转为同名子元素，数组元素转为 &lt;item&gt; 子元素。
         /// </remarks>
         public XmlDocument GetWebJsonToXml(string url)
         {
-            try
+            byte[] bytes = DownloadData(url);
+            using(JsonDocument json = JsonDocument.Parse(bytes, new JsonDocumentOptions
             {
-                byte[] bytes = DownloadData(url);
-                using(JsonDocument json = JsonDocument.Parse(bytes, new JsonDocumentOptions
-                {
-                    AllowTrailingCommas = true,
-                    CommentHandling = JsonCommentHandling.Skip
-                }))
-                {
-                    XmlDocument doc = new XmlDocument();
-                    XmlElement root = doc.CreateElement("root");
-                    doc.AppendChild(root);
-                    AppendJsonValue(doc, root, json.RootElement);
-                    return doc;
-                }
+                AllowTrailingCommas = true,
+                CommentHandling = JsonCommentHandling.Skip
+            }))
+            {
+                XmlDocument doc = new XmlDocument();
+                XmlElement root = doc.CreateElement("root");
+                doc.AppendChild(root);
+                AppendJsonValue(doc, root, json.RootElement);
+                return doc;
             }
-            catch { return null; }
         }
 
         private static void AppendJsonValue(XmlDocument doc, XmlElement parent, JsonElement element)

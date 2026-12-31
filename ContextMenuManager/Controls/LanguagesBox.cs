@@ -30,8 +30,8 @@ namespace ContextMenuManager.Controls
             btnDownLoad.MouseDown += (sender, e) =>
             {
                 this.Cursor = Cursors.WaitCursor;
-                this.ShowLanguageDialog();
-                this.Cursor = Cursors.Default;
+                try { this.ShowLanguageDialog(); }
+                finally { this.Cursor = Cursors.Default; }
             };
             btnTranslate.MouseDown += (sender, e) =>
             {
@@ -203,18 +203,32 @@ namespace ContextMenuManager.Controls
         {
             using(UAWebClient client = new UAWebClient())
             {
-                XmlDocument doc = client.GetWebJsonToXml(AppConfig.GithubLangsApi);
-                if(doc == null)
+                XmlDocument doc;
+                try
                 {
-                    AppMessageBox.Show(AppString.Message.WebDataReadFailed);
+                    doc = client.GetWebJsonToXml(AppConfig.GithubLangsApi);
+                }
+                catch(Exception ex)
+                {
+                    AppMessageBox.Show(AppString.Message.WebDataReadFailed + "\r\n" + ex.Message);
                     return;
                 }
-                XmlNodeList list = doc.FirstChild.ChildNodes;
-                string[] langs = new string[list.Count];
-                for(int i = 0; i < list.Count; i++)
+                string[] langs;
+                try
                 {
-                    XmlNode nameXN = list.Item(i).SelectSingleNode("name");
-                    langs[i] = Path.GetFileNameWithoutExtension(nameXN.InnerText);
+                    XmlNodeList list = doc.FirstChild.ChildNodes;
+                    langs = new string[list.Count];
+                    for(int i = 0; i < list.Count; i++)
+                    {
+                        XmlNode nameXN = list.Item(i).SelectSingleNode("name");
+                        if(nameXN == null) throw new InvalidOperationException("Missing 'name' field.");
+                        langs[i] = Path.GetFileNameWithoutExtension(nameXN.InnerText);
+                    }
+                }
+                catch(Exception ex)
+                {
+                    AppMessageBox.Show(AppString.Message.WebDataReadFailed + "\r\n" + ex.Message);
+                    return;
                 }
                 if(langs.Length == 0)
                 {
@@ -233,23 +247,25 @@ namespace ContextMenuManager.Controls
                         string fileName = $"{dlg.Selected}.ini";
                         string filePath = $@"{AppConfig.LangsDir}\{fileName}";
                         string fileUrl = $"{AppConfig.GithubLangsRawDir}/{fileName}";
-                        bool flag = client.WebStringToFile(filePath, fileUrl);
-                        if(!flag)
+                        try
                         {
-                            if(AppMessageBox.Show(AppString.Message.WebDataReadFailed + "\r\n ● " + fileName + "\r\n"
-                                + AppString.Message.OpenWebUrl, MessageBoxButtons.YesNo) == DialogResult.Yes)
+                            client.WebStringToFile(filePath, fileUrl);
+                        }
+                        catch(Exception ex)
+                        {
+                            string msg = AppString.Message.WebDataReadFailed + "\r\n ● " + fileName + "\r\n"
+                                + ex.Message + "\r\n" + AppString.Message.OpenWebUrl;
+                            if(AppMessageBox.Show(msg, MessageBoxButtons.YesNo) == DialogResult.Yes)
                             {
                                 ExternalProgram.OpenWebUrl(fileUrl);
                             }
+                            return;
                         }
-                        else
-                        {
-                            this.LoadLanguages();
-                            string language = new IniWriter(filePath).GetValue("General", "Language");
-                            if(language == "") language = dlg.Selected;
-                            cmbLanguages.Text = language;
-                            ChangeLanguage();
-                        }
+                        this.LoadLanguages();
+                        string language = new IniWriter(filePath).GetValue("General", "Language");
+                        if(language == "") language = dlg.Selected;
+                        cmbLanguages.Text = language;
+                        ChangeLanguage();
                     }
                 }
             }
