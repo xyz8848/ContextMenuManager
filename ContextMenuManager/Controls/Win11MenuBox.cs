@@ -93,7 +93,7 @@ namespace ContextMenuManager.Controls
                     foreach(Win11NewMenuItem item in items) AddNewMenuItem(item);
                 }
                 catch(Exception ex) { loadError = ex; }
-                if(items.Count == 0) this.AddItem(mliNoNewMenuItems);
+                if(loadError == null && items.Count == 0) this.AddItem(mliNoNewMenuItems);
                 this.ResumeLayout();
                 loading = false;
                 if(loadError != null) ShowOperationFailed(loadError);
