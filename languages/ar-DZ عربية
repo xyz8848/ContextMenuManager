@@ -34,15 +34,16 @@ TranslatorUrl = https://github.com/bouzidzerougdz
 [ToolBar]
 
 
-Home = الرئيسية
+Home = القائمة الكلاسيكية
 
 Type = أنواع الملفات
 
-Rule = قواعد أخرى
+Rule = المزيد
 
 Refresh = تحديث
 
 About = حول
+Win11Menu = قائمة Win11
 
 
 

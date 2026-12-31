@@ -8,8 +8,10 @@ namespace ContextMenuManager.Methods
     static class AppImage
     {
         private static readonly double Scale = HighDpi.DpiScale / 1.5;
-        ///<summary>主页</summary>
+        ///<summary>经典菜单</summary>
         public static readonly Image Home = Resources.Home.ResizeImage(Scale);
+        ///<summary>Win11 菜单</summary>
+        public static readonly Image Win11Menu = Resources.Win11Menu.ResizeImage(Scale);
         ///<summary>文件类型</summary>
         public static readonly Image Type = Resources.Type.ResizeImage(Scale);
         ///<summary>五角星</summary>

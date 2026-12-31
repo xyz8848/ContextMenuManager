@@ -443,7 +443,7 @@ namespace ContextMenuManager.Controls
                 if(!str1.Equals(str2))
                 {
                     MainForm mainForm = (MainForm)this.FindForm();
-                    mainForm.JumpItem(mainForm.ToolBar.SelectedIndex, mainForm.SideBar.SelectedIndex);
+                    mainForm.ReloadCurrentItem();
                 }
             };
         }
@@ -864,7 +864,7 @@ namespace ContextMenuManager.Controls
             {
                 this.AddCtr(btnJump);
                 Image image = null;
-                int index1 = 0;
+                MainForm.Tabs targetTab = MainForm.Tabs.Classic;
                 int index2 = 0;
                 string[] txts = null;
                 switch(scene)
@@ -896,36 +896,36 @@ namespace ContextMenuManager.Controls
                     case Scenes.LnkFile:
                         txts = new[] { AppString.ToolBar.Type, AppString.SideBar.LnkFile };
                         image = AppImage.LnkFile;
-                        index1 = 1;
+                        targetTab = MainForm.Tabs.Type;
                         break;
                     case Scenes.ExeFile:
                         txts = new[] { AppString.ToolBar.Type, AppString.SideBar.ExeFile };
                         using(Icon icon = ResourceIcon.GetExtensionIcon(TargetPath)) image = icon.ToBitmap();
-                        index1 = 1;
+                        targetTab = MainForm.Tabs.Type;
                         index2 = 2;
                         break;
                     case Scenes.UnknownType:
                         txts = new[] { AppString.ToolBar.Type, AppString.SideBar.UnknownType };
                         image = AppImage.NotFound;
-                        index1 = 1;
+                        targetTab = MainForm.Tabs.Type;
                         index2 = 8;
                         break;
                     case Scenes.CustomExtension:
                         txts = new[] { AppString.ToolBar.Type, AppString.SideBar.CustomExtension, Extension };
                         using(Icon icon = ResourceIcon.GetExtensionIcon(Extension)) image = icon.ToBitmap();
-                        index1 = 1;
+                        targetTab = MainForm.Tabs.Type;
                         index2 = 4;
                         break;
                     case Scenes.PerceivedType:
                         txts = new[] { AppString.ToolBar.Type, AppString.SideBar.PerceivedType, GetPerceivedTypeName(PerceivedType) };
                         image = AppImage.File;
-                        index1 = 1;
+                        targetTab = MainForm.Tabs.Type;
                         index2 = 5;
                         break;
                     case Scenes.DirectoryType:
                         txts = new[] { AppString.ToolBar.Type, AppString.SideBar.DirectoryType };
                         image = AppImage.Directory;
-                        index1 = 1;
+                        targetTab = MainForm.Tabs.Type;
                         index2 = 6;
                         break;
                 }
@@ -940,7 +940,7 @@ namespace ContextMenuManager.Controls
                         case Scenes.PerceivedType:
                             CurrentPerceivedType = PerceivedType; break;
                     }
-                    ((MainForm)this.FindForm()).JumpItem(index1, index2);
+                    ((MainForm)this.FindForm()).JumpItem(targetTab, index2);
                 };
                 btnJump.MouseDown += (sender, e) => SwitchTab();
                 this.DoubleClick += (sender, e) => SwitchTab();

@@ -24,7 +24,6 @@ namespace ContextMenuManager.Controls
                 UpdateStatusText();
                 ExplorerRestarter.Show();
             };
-            ToolTipBox.SetToolTip(mliNewMenuHeader, AppString.Tip.Win11NewMenuItems);
             this.ResumeLayout();
         }
 
@@ -34,10 +33,6 @@ namespace ContextMenuManager.Controls
         };
         readonly MyCheckBox chkClassicMenu = new MyCheckBox();
         readonly MyListItem mliStatus = new MyListItem();
-        readonly MyListItem mliNewMenuHeader = new MyListItem
-        {
-            Text = AppString.Other.Win11NewMenuItems
-        };
         readonly MyListItem mliNoNewMenuItems = new MyListItem
         {
             Text = AppString.Other.Win11NoNewMenuItems
@@ -59,19 +54,27 @@ namespace ContextMenuManager.Controls
             this.ResumeLayout();
         }
 
-        public void LoadItems()
+        public const int NewItemsPage = 0;
+        public const int StylePage = 1;
+
+        public void LoadItems(int page)
         {
             loading = true;
             this.SuspendLayout();
             ClearItems();
-            this.AddItem(mliClassicMenu);
-            this.AddItem(mliStatus);
-            chkClassicMenu.Checked = Win11Menu.IsClassicMenuEnabled;
-            UpdateStatusText();
-            this.AddItem(mliNewMenuHeader);
-            List<Win11NewMenuItem> items = Win11Menu.GetNewMenuItems();
-            if(items.Count == 0) this.AddItem(mliNoNewMenuItems);
-            foreach(Win11NewMenuItem item in items) AddNewMenuItem(item);
+            if(page == StylePage)
+            {
+                this.AddItem(mliClassicMenu);
+                this.AddItem(mliStatus);
+                chkClassicMenu.Checked = Win11Menu.IsClassicMenuEnabled;
+                UpdateStatusText();
+            }
+            else
+            {
+                List<Win11NewMenuItem> items = Win11Menu.GetNewMenuItems();
+                if(items.Count == 0) this.AddItem(mliNoNewMenuItems);
+                foreach(Win11NewMenuItem item in items) AddNewMenuItem(item);
+            }
             foreach(MyListItem item in this.Controls) item.HasImage = false;
             this.ResumeLayout();
             loading = false;

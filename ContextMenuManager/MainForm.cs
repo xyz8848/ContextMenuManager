@@ -12,16 +12,16 @@ namespace ContextMenuManager
 {
     sealed class MainForm : MyMainForm
     {
+        public enum Tabs { Classic, Win11, Type, Rule, About }
+
         public MainForm()
         {
             this.TopMost = AppConfig.TopMost;
             this.Size = AppConfig.MainFormSize;
             this.Text = AppString.General.AppName;
             this.Controls.Add(explorerRestarter);
-            ToolBar.AddButtons(ToolBarButtons);
+            InitToolBar();
             MainBody.Controls.AddRange(MainControls);
-            ToolBarButtons[3].CanBeSelected = false;
-            ToolBarButtons[3].MouseDown += (sender, e) => RefreshApp();
             ToolBar.SelectedButtonChanged += (sender, e) => SwitchTab();
             SideBar.HoverIndexChanged += (sender, e) => ShowItemInfo();
             SideBar.SelectIndexChanged += (sender, e) => SwitchItem();
@@ -31,17 +31,35 @@ namespace ContextMenuManager
             DragDropToAnalysis();
             AddContextMenus();
             ResizeSideBar();
-            JumpItem(0, 0);
+            JumpItem(Tabs.Classic, 0);
         }
 
-        readonly MyToolBarButton[] ToolBarButtons =
+        readonly Dictionary<Tabs, MyToolBarButton> tabButtons = new Dictionary<Tabs, MyToolBarButton>();
+        readonly Dictionary<Tabs, int> lastItemIndex = new Dictionary<Tabs, int>();
+
+        private void InitToolBar()
         {
-            new MyToolBarButton(AppImage.Home, AppString.ToolBar.Home),
-            new MyToolBarButton(AppImage.Type, AppString.ToolBar.Type),
-            new MyToolBarButton(AppImage.Star, AppString.ToolBar.Rule),
-            new MyToolBarButton(AppImage.Refresh, AppString.ToolBar.Refresh),
-            new MyToolBarButton(AppImage.About, AppString.ToolBar.About)
-        };
+            MyToolBarButton homeButton = new MyToolBarButton(AppImage.Home, AppString.ToolBar.Home);
+            MyToolBarButton win11Button = new MyToolBarButton(AppImage.Win11Menu, AppString.ToolBar.Win11Menu);
+            MyToolBarButton typeButton = new MyToolBarButton(AppImage.Type, AppString.ToolBar.Type);
+            MyToolBarButton ruleButton = new MyToolBarButton(AppImage.Star, AppString.ToolBar.Rule);
+            MyToolBarButton refreshButton = new MyToolBarButton(AppImage.Refresh, AppString.ToolBar.Refresh);
+            MyToolBarButton aboutButton = new MyToolBarButton(AppImage.About, AppString.ToolBar.About);
+            List<MyToolBarButton> buttons = new List<MyToolBarButton> { homeButton };
+            tabButtons[Tabs.Classic] = homeButton;
+            if(Win11Menu.IsSupported)
+            {
+                buttons.Add(win11Button);
+                tabButtons[Tabs.Win11] = win11Button;
+            }
+            buttons.Add(typeButton); tabButtons[Tabs.Type] = typeButton;
+            buttons.Add(ruleButton); tabButtons[Tabs.Rule] = ruleButton;
+            buttons.Add(refreshButton);
+            buttons.Add(aboutButton); tabButtons[Tabs.About] = aboutButton;
+            ToolBar.AddButtons(buttons.ToArray());
+            refreshButton.CanBeSelected = false;
+            refreshButton.MouseDown += (sender, e) => RefreshApp();
+        }
 
         private Control[] MainControls => new Control[]
         {
@@ -69,7 +87,7 @@ namespace ContextMenuManager
         readonly DonateBox donateBox = new DonateBox();
         readonly ExplorerRestarter explorerRestarter = new ExplorerRestarter();
 
-        static readonly string[] GeneralItems =
+        static readonly string[] ClassicItems =
         {
             AppString.SideBar.File,
             AppString.SideBar.Folder,
@@ -83,12 +101,9 @@ namespace ContextMenuManager
             AppString.SideBar.Library,
             null,
             AppString.SideBar.New,
-            AppString.SideBar.SendTo,
-            AppString.SideBar.OpenWith,
-            null,
-            AppString.SideBar.WinX
+            AppString.SideBar.SendTo
         };
-        static readonly string[] GeneralItemInfos =
+        static readonly string[] ClassicItemInfos =
         {
             AppString.StatusBar.File,
             AppString.StatusBar.Folder,
@@ -102,10 +117,19 @@ namespace ContextMenuManager
             AppString.StatusBar.Library,
             null,
             AppString.StatusBar.New,
-            AppString.StatusBar.SendTo,
-            AppString.StatusBar.OpenWith,
-            null,
-            AppString.StatusBar.WinX
+            AppString.StatusBar.SendTo
+        };
+
+        static readonly string[] Win11Items =
+        {
+            AppString.SideBar.Win11NewItems,
+            AppString.SideBar.Win11Menu
+        };
+
+        static readonly string[] Win11ItemInfos =
+        {
+            AppString.StatusBar.Win11NewItems,
+            AppString.StatusBar.Win11Menu
         };
 
         static readonly string[] TypeItems =
@@ -135,7 +159,7 @@ namespace ContextMenuManager
             AppString.StatusBar.MenuAnalysis
         };
 
-        static readonly string[] OtherRuleItems = AppendWin11Menu(new[]
+        static readonly string[] RuleItems =
         {
             AppString.SideBar.EnhanceMenu,
             AppString.SideBar.DetailedEdit,
@@ -145,9 +169,12 @@ namespace ContextMenuManager
             AppString.SideBar.CustomRegPath,
             null,
             AppString.SideBar.GuidBlocked,
-            AppString.SideBar.IEMenu
-        }, AppString.SideBar.Win11Menu);
-        static readonly string[] OtherRuleItemInfos = AppendWin11Menu(new[]
+            AppString.SideBar.IEMenu,
+            null,
+            AppString.SideBar.OpenWith,
+            AppString.SideBar.WinX
+        };
+        static readonly string[] RuleItemInfos =
         {
             AppString.StatusBar.EnhanceMenu,
             AppString.StatusBar.DetailedEdit,
@@ -157,19 +184,11 @@ namespace ContextMenuManager
             AppString.StatusBar.CustomRegPath,
             null,
             AppString.StatusBar.GuidBlocked,
-            AppString.StatusBar.IEMenu
-        }, AppString.StatusBar.Win11Menu);
-
-        private static string[] AppendWin11Menu(string[] items, string name)
-        {
-            if(!Win11Menu.IsSupported) return items;
-            List<string> list = items.ToList();
-            list.Add(null);
-            list.Add(name);
-            return list.ToArray();
-        }
-
-        static readonly int Win11MenuIndex = Win11Menu.IsSupported ? OtherRuleItems.Length - 1 : -1;
+            AppString.StatusBar.IEMenu,
+            null,
+            AppString.StatusBar.OpenWith,
+            AppString.StatusBar.WinX
+        };
 
         static readonly string[] AboutItems =
         {
@@ -219,19 +238,53 @@ namespace ContextMenuManager
             ShellList.Scenes.MenuAnalysis
         };
 
-        readonly int[] lastItemIndex = new int[5];
-
-        public void JumpItem(int toolBarIndex, int sideBarIndex)
+        private Tabs? CurrentTab
         {
-            bool flag1 = ToolBar.SelectedIndex == toolBarIndex;
-            bool flag2 = SideBar.SelectedIndex == sideBarIndex;
-            lastItemIndex[toolBarIndex] = sideBarIndex;
-            ToolBar.SelectedIndex = toolBarIndex;
-            if(flag1 || flag2)
+            get
             {
-                SideBar.SelectedIndex = sideBarIndex;
-                SwitchItem();
+                if(ToolBar.SelectedButton == null) return null;
+                foreach(KeyValuePair<Tabs, MyToolBarButton> item in tabButtons)
+                {
+                    if(item.Value == ToolBar.SelectedButton) return item.Key;
+                }
+                return null;
             }
+        }
+
+        private static string[] GetSideBarItems(Tabs tab)
+        {
+            switch(tab)
+            {
+                case Tabs.Classic: return ClassicItems;
+                case Tabs.Win11: return Win11Items;
+                case Tabs.Type: return TypeItems;
+                case Tabs.Rule: return RuleItems;
+                case Tabs.About: return AboutItems;
+                default: return null;
+            }
+        }
+
+        private int GetLastItemIndex(Tabs tab)
+        {
+            return lastItemIndex.TryGetValue(tab, out int index) ? index : 0;
+        }
+
+        public void JumpItem(Tabs tab, int sideBarIndex)
+        {
+            if(!tabButtons.TryGetValue(tab, out MyToolBarButton button)) return;
+            lastItemIndex[tab] = sideBarIndex;
+            if(ToolBar.SelectedButton != button)
+            {
+                ToolBar.SelectedButton = button;
+                return;
+            }
+            if(SideBar.SelectedIndex != sideBarIndex) SideBar.SelectedIndex = sideBarIndex;
+            else SwitchItem();
+        }
+
+        public void ReloadCurrentItem()
+        {
+            SwitchItem();
         }
 
         private void RefreshApp()
@@ -247,18 +300,11 @@ namespace ContextMenuManager
 
         private void SwitchTab()
         {
-            switch(ToolBar.SelectedIndex)
-            {
-                case 0:
-                    SideBar.ItemNames = GeneralItems; break;
-                case 1:
-                    SideBar.ItemNames = TypeItems; break;
-                case 2:
-                    SideBar.ItemNames = OtherRuleItems; break;
-                case 4:
-                    SideBar.ItemNames = AboutItems; break;
-            }
-            SideBar.SelectedIndex = lastItemIndex[ToolBar.SelectedIndex];
+            Tabs? tab = CurrentTab;
+            if(tab == null) return;
+            SideBar.ItemNames = GetSideBarItems(tab.Value);
+            SideBar.SelectedIndex = GetLastItemIndex(tab.Value);
+            this.OnResize(EventArgs.Empty);
         }
 
         private void SwitchItem()
@@ -268,19 +314,22 @@ namespace ContextMenuManager
                 ctr.Visible = false;
                 if(ctr is MyList list) list.ClearItems();
             }
-            if(SideBar.SelectedIndex == -1) return;
-            switch(ToolBar.SelectedIndex)
+            Tabs? tab = CurrentTab;
+            if(tab == null || SideBar.SelectedIndex == -1) return;
+            switch(tab.Value)
             {
-                case 0:
-                    SwitchGeneralItem(); break;
-                case 1:
+                case Tabs.Classic:
+                    SwitchClassicItem(); break;
+                case Tabs.Win11:
+                    win11MenuBox.LoadItems(SideBar.SelectedIndex); win11MenuBox.Visible = true; break;
+                case Tabs.Type:
                     SwitchTypeItem(); break;
-                case 2:
-                    SwitchOtherRuleItem(); break;
-                case 4:
+                case Tabs.Rule:
+                    SwitchRuleItem(); break;
+                case Tabs.About:
                     SwitchAboutItem(); break;
             }
-            lastItemIndex[ToolBar.SelectedIndex] = SideBar.SelectedIndex;
+            lastItemIndex[tab.Value] = SideBar.SelectedIndex;
             this.SuspendMainBodyWhenMove = MainControls.ToList().Any(ctr => ctr.Controls.Count > 50);
         }
 
@@ -288,15 +337,21 @@ namespace ContextMenuManager
         {
             if(SideBar.HoveredIndex >= 0)
             {
-                int i = SideBar.HoveredIndex;
-                switch(ToolBar.SelectedIndex)
+                string[] infos = null;
+                Tabs? tab = CurrentTab;
+                if(tab != null)
                 {
-                    case 0:
-                        StatusBar.Text = GeneralItemInfos[i]; return;
-                    case 1:
-                        StatusBar.Text = TypeItemInfos[i]; return;
-                    case 2:
-                        StatusBar.Text = OtherRuleItemInfos[i]; return;
+                    switch(tab.Value)
+                    {
+                        case Tabs.Classic: infos = ClassicItemInfos; break;
+                        case Tabs.Win11: infos = Win11ItemInfos; break;
+                        case Tabs.Type: infos = TypeItemInfos; break;
+                        case Tabs.Rule: infos = RuleItemInfos; break;
+                    }
+                }
+                if(infos != null && SideBar.HoveredIndex < infos.Length)
+                {
+                    StatusBar.Text = infos[SideBar.HoveredIndex]; return;
                 }
             }
             StatusBar.Text = MyStatusBar.DefaultText;
@@ -329,11 +384,11 @@ namespace ContextMenuManager
             droper.DragDrop += (sender, e) =>
             {
                 ShellList.CurrentFileObjectPath = droper.DropFilePaths[0];
-                JumpItem(1, 9);
+                JumpItem(Tabs.Type, 9);
             };
         }
 
-        private void SwitchGeneralItem()
+        private void SwitchClassicItem()
         {
             switch(SideBar.SelectedIndex)
             {
@@ -341,10 +396,6 @@ namespace ContextMenuManager
                     shellNewList.LoadItems(); shellNewList.Visible = true; break;
                 case 12:
                     sendToList.LoadItems(); sendToList.Visible = true; break;
-                case 13:
-                    openWithList.LoadItems(); openWithList.Visible = true; break;
-                case 15:
-                    winXList.LoadItems(); winXList.Visible = true; break;
                 default:
                     shellList.Scene = GeneralShellScenes[SideBar.SelectedIndex];
                     shellList.LoadItems(); shellList.Visible = true; break;
@@ -358,12 +409,8 @@ namespace ContextMenuManager
             shellList.Visible = true;
         }
 
-        private void SwitchOtherRuleItem()
+        private void SwitchRuleItem()
         {
-            if(SideBar.SelectedIndex == Win11MenuIndex)
-            {
-                win11MenuBox.LoadItems(); win11MenuBox.Visible = true; return;
-            }
             switch(SideBar.SelectedIndex)
             {
                 case 0:
@@ -380,6 +427,10 @@ namespace ContextMenuManager
                     guidBlockedList.LoadItems(); guidBlockedList.Visible = true; break;
                 case 8:
                     iEList.LoadItems(); iEList.Visible = true; break;
+                case 10:
+                    openWithList.LoadItems(); openWithList.Visible = true; break;
+                case 11:
+                    winXList.LoadItems(); winXList.Visible = true; break;
             }
         }
 
@@ -407,36 +458,38 @@ namespace ContextMenuManager
         private void ResizeSideBar()
         {
             SideBar.Width = 0;
-            string[] strs = GeneralItems.Concat(TypeItems).Concat(OtherRuleItems).Concat(AboutItems).ToArray();
+            string[] strs = ClassicItems.Concat(Win11Items).Concat(TypeItems).Concat(RuleItems).Concat(AboutItems).ToArray();
             Array.ForEach(strs, str => SideBar.Width = Math.Max(SideBar.Width, SideBar.GetItemWidth(str)));
         }
 
         private void AddContextMenus()
         {
-            var dic = new Dictionary<MyToolBarButton, string[]>
+            var dic = new Dictionary<Tabs, string[]>
             {
-                { ToolBarButtons[0], GeneralItems },
-                { ToolBarButtons[1], TypeItems },
-                { ToolBarButtons[2], OtherRuleItems },
-                { ToolBarButtons[4], SettingItems }
+                { Tabs.Classic, ClassicItems },
+                { Tabs.Win11, Win11Items },
+                { Tabs.Type, TypeItems },
+                { Tabs.Rule, RuleItems },
+                { Tabs.About, SettingItems }
             };
 
             foreach(var item in dic)
             {
+                if(!tabButtons.TryGetValue(item.Key, out MyToolBarButton button)) continue;
                 ContextMenuStrip cms = new ContextMenuStrip();
                 cms.MouseEnter += (sender, e) =>
                 {
-                    if(item.Key != ToolBar.SelectedButton) item.Key.Opacity = 0.2F;
+                    if(button != ToolBar.SelectedButton) button.Opacity = 0.2F;
                 };
                 cms.Closed += (sender, e) =>
                 {
-                    if(item.Key != ToolBar.SelectedButton) item.Key.Opacity = 0;
+                    if(button != ToolBar.SelectedButton) button.Opacity = 0;
                 };
-                item.Key.MouseDown += (sender, e) =>
+                button.MouseDown += (sender, e) =>
                 {
                     if(e.Button != MouseButtons.Right) return;
-                    if(sender == ToolBar.SelectedButton) return;
-                    cms.Show(item.Key, e.Location);
+                    if(button == ToolBar.SelectedButton) return;
+                    cms.Show(button, e.Location);
                 };
                 for(int i = 0; i < item.Value.Length; i++)
                 {
@@ -445,12 +498,12 @@ namespace ContextMenuManager
                     {
                         ToolStripMenuItem tsi = new ToolStripMenuItem(item.Value[i]);
                         cms.Items.Add(tsi);
-                        int toolBarIndex = ToolBar.Controls.GetChildIndex(item.Key);
                         int index = i;
-                        if(toolBarIndex != 4)
+                        if(item.Key != Tabs.About)
                         {
-                            tsi.Click += (sender, e) => JumpItem(toolBarIndex, index);
-                            cms.Opening += (sender, e) => tsi.Checked = lastItemIndex[toolBarIndex] == index;
+                            Tabs tab = item.Key;
+                            tsi.Click += (sender, e) => JumpItem(tab, index);
+                            cms.Opening += (sender, e) => tsi.Checked = GetLastItemIndex(tab) == index;
                         }
                         else
                         {
@@ -501,7 +554,7 @@ namespace ContextMenuManager
                     "do you need to download another language?",
                     MessageBoxButtons.YesNo, MessageBoxIcon.Question) == DialogResult.Yes)
                 {
-                    JumpItem(4, 1);
+                    JumpItem(Tabs.About, 1);
                     languagesBox.ShowLanguageDialog();
                 }
             }

@@ -39,6 +39,7 @@ namespace ContextMenuManager.Methods
         public static class ToolBar
         {
             public static string Home { get; set; }
+            public static string Win11Menu { get; set; }
             public static string Type { get; set; }
             public static string Rule { get; set; }
             public static string Refresh { get; set; }
@@ -63,6 +64,7 @@ namespace ContextMenuManager.Methods
             public static string OpenWith { get; set; }
             public static string WinX { get; set; }
             public static string Win11Menu { get; set; }
+            public static string Win11NewItems { get; set; }
             public static string LnkFile { get; set; }
             public static string UwpLnk { get; set; }
             public static string ExeFile { get; set; }
@@ -103,6 +105,7 @@ namespace ContextMenuManager.Methods
             public static string OpenWith { get; set; }
             public static string WinX { get; set; }
             public static string Win11Menu { get; set; }
+            public static string Win11NewItems { get; set; }
             public static string LnkFile { get; set; }
             public static string UwpLnk { get; set; }
             public static string ExeFile { get; set; }
@@ -278,7 +281,6 @@ namespace ContextMenuManager.Methods
             public static string DropOrSelectObject { get; set; }
             public static string ImmediatelyCheck { get; set; }
             public static string Win11ClassicMenu { get; set; }
-            public static string Win11NewMenuItems { get; set; }
             public static string Win11NewMenuItem { get; set; }
         }
 
@@ -328,7 +330,6 @@ namespace ContextMenuManager.Methods
             public static string Win11ClassicMenu { get; set; }
             public static string Win11CurrentClassic { get; set; }
             public static string Win11CurrentNew { get; set; }
-            public static string Win11NewMenuItems { get; set; }
             public static string Win11NoNewMenuItems { get; set; }
             public static string ShowFilePath { get; set; }
             public static string OpenMoreRegedit { get; set; }
