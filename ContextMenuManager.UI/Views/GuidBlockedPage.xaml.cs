@@ -1,5 +1,4 @@
 using BluePointLilac.Methods;
-using ContextMenuManager.Controls;
 using ContextMenuManager.Methods;
 using ContextMenuManager.UI.Dialogs;
 using ContextMenuManager.UI.Services;
@@ -34,7 +33,7 @@ namespace ContextMenuManager.UI.Views
             List<string> values = await Task.Run(() =>
             {
                 List<string> list = new List<string>();
-                foreach(string path in GuidBlockedList.BlockedPaths)
+                foreach(string path in GuidBlockedPaths.BlockedPaths)
                 {
                     using(RegistryKey key = RegistryEx.GetRegistryKey(path))
                     {
@@ -102,7 +101,7 @@ namespace ContextMenuManager.UI.Views
             }
             try
             {
-                foreach(string path in GuidBlockedList.BlockedPaths) Registry.SetValue(path, value, "");
+                foreach(string path in GuidBlockedPaths.BlockedPaths) Registry.SetValue(path, value, "");
             }
             catch(Exception ex)
             {
@@ -149,7 +148,7 @@ namespace ContextMenuManager.UI.Views
 
         private static void JumpRegistry(GuidBlockedItemViewModel vm)
         {
-            foreach(string path in GuidBlockedList.BlockedPaths)
+            foreach(string path in GuidBlockedPaths.BlockedPaths)
             {
                 using(RegistryKey key = RegistryEx.GetRegistryKey(path))
                 {
@@ -205,7 +204,7 @@ namespace ContextMenuManager.UI.Views
             if(!await AppDialog.ConfirmAsync(AppString.Message.ConfirmDelete)) return;
             try
             {
-                foreach(string path in GuidBlockedList.BlockedPaths) RegistryEx.DeleteValue(path, vm.Value);
+                foreach(string path in GuidBlockedPaths.BlockedPaths) RegistryEx.DeleteValue(path, vm.Value);
             }
             catch(Exception ex)
             {

@@ -1,5 +1,4 @@
 using BluePointLilac.Methods;
-using ContextMenuManager.Controls;
 using ContextMenuManager.Methods;
 using Microsoft.Win32;
 using System;
@@ -338,7 +337,7 @@ namespace ContextMenuManager.UI.Services
                 string verb = seXE.HasAttribute("Verb") ? seXE.GetAttribute("Verb") : "open";
                 int windowStyle = seXE.HasAttribute("WindowStyle") ? Convert.ToInt32(seXE.GetAttribute("WindowStyle")) : 1;
                 string directory = Environment.ExpandEnvironmentVariables(seXE.GetAttribute("Directory"));
-                command = ShellExecuteDialog.GetCommand(fileName, arguments, verb, windowStyle, directory);
+                command = ShellExecuteCommand.GetCommand(fileName, arguments, verb, windowStyle, directory);
             }
             else
             {

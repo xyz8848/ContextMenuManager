@@ -1,14 +1,68 @@
+using BluePointLilac.Controls;
 using BluePointLilac.Methods;
 using ContextMenuManager.Methods;
 using System;
+using System.Reflection;
 using System.Threading.Tasks;
 using System.Windows;
+using System.Xml;
 
 namespace ContextMenuManager.UI.Services
 {
     /// <summary>更新检查，结果使用 WPF 对话框展示</summary>
     public static class UpdateService
     {
+        private sealed class UpdateCheckResult
+        {
+            public Version CurrentVersion { get; init; }
+            public Version LatestVersion { get; init; }
+            public string Body { get; init; }
+        }
+
+        private static async Task<UpdateCheckResult> CheckAsync()
+        {
+            (string tagName, string body) = await Task.Run(() => FetchLatestRelease());
+            UpdateCheckResult result = new UpdateCheckResult { Body = body };
+            if(string.IsNullOrWhiteSpace(tagName)) return result;
+            if(!Version.TryParse(tagName.Trim().TrimStart('v', 'V'), out Version webVer)) return result;
+            result = new UpdateCheckResult
+            {
+                CurrentVersion = GetCurrentVersion(),
+                LatestVersion = webVer,
+                Body = body
+            };
+            return result;
+
+            (string, string) FetchLatestRelease()
+            {
+                using(UAWebClient client = new UAWebClient())
+                {
+                    XmlDocument doc = client.GetWebJsonToXml(AppConfig.GithubLatestApi);
+                    XmlNode root = doc?.FirstChild;
+                    return (root?.SelectSingleNode("tag_name")?.InnerText,
+                            root?.SelectSingleNode("body")?.InnerText);
+                }
+            }
+        }
+
+        private static Version GetCurrentVersion()
+        {
+#if DEBUG
+            return new Version(0, 0, 0, 0);//测试用
+#else
+            Assembly entry = Assembly.GetEntryAssembly();
+            string info = entry?.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion;
+            if(!string.IsNullOrWhiteSpace(info))
+            {
+                int index = info.IndexOf('+');
+                if(index >= 0) info = info.Substring(0, index);
+                if(Version.TryParse(info.Trim(), out Version version)) return version;
+            }
+            Version assemblyVersion = entry?.GetName().Version;
+            return assemblyVersion ?? new Version(1, 0, 0, 0);
+#endif
+        }
+
         /// <summary>按设置的频率在启动后自动检查一次更新</summary>
         public static void PeriodicCheck()
         {
@@ -24,7 +78,7 @@ namespace ContextMenuManager.UI.Services
         {
             try
             {
-                UpdateCheckResult result = await Updater.CheckAsync();
+                UpdateCheckResult result = await CheckAsync();
                 if(result?.LatestVersion == null) return;
                 if(result.CurrentVersion >= result.LatestVersion) return;
                 Task show = await Application.Current.Dispatcher.InvokeAsync(() => ShowResultAsync(result, false));
@@ -39,7 +93,7 @@ namespace ContextMenuManager.UI.Services
             UpdateCheckResult result;
             try
             {
-                result = await Updater.CheckAsync();
+                result = await CheckAsync();
             }
             catch(Exception ex)
             {

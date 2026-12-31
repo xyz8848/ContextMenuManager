@@ -4,10 +4,15 @@
     <OutputType>WinExe</OutputType>
     <TargetFramework>net10.0-windows</TargetFramework>
     <UseWPF>true</UseWPF>
-    <!-- 原型阶段直接引用现有 WinForms 工程复用逻辑层，抽取核心库后移除 -->
     <UseWindowsForms>true</UseWindowsForms>
     <RootNamespace>ContextMenuManager.UI</RootNamespace>
-    <AssemblyName>ContextMenuManager.UI</AssemblyName>
+    <AssemblyName>ContextMenuManager</AssemblyName>
+    <ApplicationIcon>AppIcon.ico</ApplicationIcon>
+    <AssemblyTitle>Windows右键管理</AssemblyTitle>
+    <Product>Windows右键管理</Product>
+    <Company>xyz8848</Company>
+    <Copyright>Copyright @ 2020-2021 蓝点lilac, 2026 xyz8848</Copyright>
+    <Trademark>蓝点lilac, xyz8848</Trademark>
     <LangVersion>latest</LangVersion>
     <Version>3.3.3.1</Version>
     <AssemblyVersion>3.3.3.1</AssemblyVersion>
@@ -17,18 +22,38 @@
     <ImplicitUsings>disable</ImplicitUsings>
     <Nullable>disable</Nullable>
     <ApplicationManifest>app.manifest</ApplicationManifest>
-    <!-- 原型引用 WinForms 工程触发该分析器；高 DPI 由清单中的 PerMonitorV2 声明 -->
+    <!-- 依赖 Core 中的 System.Drawing/WinForms 辅助类；高 DPI 由清单中的 PerMonitorV2 声明 -->
     <NoWarn>$(NoWarn);WFO0003</NoWarn>
   </PropertyGroup>
 
   <ItemGroup>
     <PackageReference Include="WPF-UI" Version="4.3.0" />
-    <ProjectReference Include="..\ContextMenuManager\ContextMenuManager.csproj" />
+    <ProjectReference Include="..\ContextMenuManager.Core\ContextMenuManager.Core.csproj" />
   </ItemGroup>
 
   <ItemGroup>
-    <Content Include="..\languages\zh-CN.json" Link="Config\Languages\zh-CN.json">
+    <!-- 随程序发布的多语言文件 -->
+    <Content Include="..\languages\*" Link="Config\Languages\%(Filename)%(Extension)">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
+    </Content>
+
+    <!-- 随程序发布的默认在线字典 -->
+    <Content Include="..\ContextMenuManager.Core\Properties\Resources\Texts\DetailedEditDic.xml" Link="Config\Dictionaries\Web\DetailedEditDic.xml">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
+    </Content>
+    <Content Include="..\ContextMenuManager.Core\Properties\Resources\Texts\EnhanceMenusDic.xml" Link="Config\Dictionaries\Web\EnhanceMenusDic.xml">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
+    </Content>
+    <Content Include="..\ContextMenuManager.Core\Properties\Resources\Texts\GuidInfosDic.ini" Link="Config\Dictionaries\Web\GuidInfosDic.ini">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
+    </Content>
+    <Content Include="..\ContextMenuManager.Core\Properties\Resources\Texts\UwpModeItemsDic.xml" Link="Config\Dictionaries\Web\UwpModeItemsDic.xml">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
     </Content>
   </ItemGroup>
 

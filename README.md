@@ -6,7 +6,7 @@
 
 > 🖱️ A pure Windows right-click context menu manager
 
-This project is built on .NET 10 (Windows Forms).
+This project is built on .NET 10 (WPF, Fluent UI).
 
 ## Download
 
@@ -15,7 +15,7 @@ This project is built on .NET 10 (Windows Forms).
 
 ## Build from source
 
-* Self-contained publish: `dotnet publish ContextMenuManager\ContextMenuManager.csproj -c Release -r win-x64 --self-contained true`
+* Self-contained publish: `dotnet publish ContextMenuManager.UI\ContextMenuManager.UI.csproj -c Release -r win-x64 --self-contained true`
 * Build from source: with the .NET 10 SDK installed, run `dotnet build ContextMenuManager.sln -c Release`
 
 ## Key features

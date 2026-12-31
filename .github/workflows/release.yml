@@ -34,7 +34,7 @@ jobs:
         id: version
         shell: pwsh
         run: |
-          $csproj = [xml](Get-Content -Raw -Encoding UTF8 ContextMenuManager/ContextMenuManager.csproj)
+          $csproj = [xml](Get-Content -Raw -Encoding UTF8 ContextMenuManager.UI/ContextMenuManager.UI.csproj)
           $version = @($csproj.Project.PropertyGroup.Version) | Select-Object -First 1
           if (-not $version) { throw 'Version property not found in csproj' }
           "version=$version" >> $env:GITHUB_OUTPUT
@@ -74,7 +74,7 @@ jobs:
       - name: Publish
         shell: pwsh
         run: |
-          dotnet publish ContextMenuManager/ContextMenuManager.csproj `
+          dotnet publish ContextMenuManager.UI/ContextMenuManager.UI.csproj `
             -c Release `
             -r ${{ matrix.rid }} `
             --self-contained false `

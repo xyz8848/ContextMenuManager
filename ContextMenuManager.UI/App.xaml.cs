@@ -1,3 +1,4 @@
+using BluePointLilac.Methods;
 using ContextMenuManager.Methods;
 using System;
 using System.Windows;
@@ -11,6 +12,11 @@ namespace ContextMenuManager.UI
         protected override void OnStartup(StartupEventArgs e)
         {
             base.OnStartup(e);
+            if(SingleInstance.IsRunning())
+            {
+                Shutdown();
+                return;
+            }
             try
             {
                 AppString.Load(AppConfig.LanguagePath);

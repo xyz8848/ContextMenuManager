@@ -1,5 +1,4 @@
 using BluePointLilac.Methods;
-using ContextMenuManager.Controls;
 using ContextMenuManager.Methods;
 using ContextMenuManager.UI.Dialogs;
 using ContextMenuManager.UI.Navigation;
@@ -943,7 +942,7 @@ namespace ContextMenuManager.UI.Views
             {
                 await Task.Run(() =>
                 {
-                    foreach(string path in GuidBlockedList.BlockedPaths)
+                    foreach(string path in GuidBlockedPaths.BlockedPaths)
                     {
                         if(block) Registry.SetValue(path, guid.ToString("B"), string.Empty);
                         else RegistryEx.DeleteValue(path, guid.ToString("B"));

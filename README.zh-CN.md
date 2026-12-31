@@ -6,7 +6,7 @@
 
 > 🖱️ 一个纯粹的 Windows 右键菜单管理程序
 
-本项目基于 .NET 10（Windows Forms）构建。
+本项目基于 .NET 10（WPF，Fluent 风格界面）构建。
 
 ## 程序下载
 
@@ -15,7 +15,7 @@
 
 ## 从源码构建
 
-* 自包含发布：`dotnet publish ContextMenuManager\ContextMenuManager.csproj -c Release -r win-x64 --self-contained true`
+* 自包含发布：`dotnet publish ContextMenuManager.UI\ContextMenuManager.UI.csproj -c Release -r win-x64 --self-contained true`
 * 源码构建：安装 .NET 10 SDK 后执行 `dotnet build ContextMenuManager.sln -c Release`
 
 ## 主要功能

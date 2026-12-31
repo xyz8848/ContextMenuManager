@@ -1,5 +1,4 @@
 using BluePointLilac.Methods;
-using ContextMenuManager.Controls;
 using ContextMenuManager.Methods;
 using Microsoft.Win32;
 using System;
@@ -428,7 +427,7 @@ namespace ContextMenuManager.UI.Services
 
         private static bool GetUwpVisible(Guid guid)
         {
-            foreach(string path in GuidBlockedList.BlockedPaths)
+            foreach(string path in GuidBlockedPaths.BlockedPaths)
             {
                 try
                 {
@@ -444,7 +443,7 @@ namespace ContextMenuManager.UI.Services
 
         public static void SetUwpVisible(Guid guid, bool visible)
         {
-            foreach(string path in GuidBlockedList.BlockedPaths)
+            foreach(string path in GuidBlockedPaths.BlockedPaths)
             {
                 if(visible) RegistryEx.DeleteValue(path, guid.ToString("B"));
                 else Registry.SetValue(path, guid.ToString("B"), string.Empty);
@@ -453,7 +452,7 @@ namespace ContextMenuManager.UI.Services
 
         public static bool IsGuidBlocked(Guid guid)
         {
-            foreach(string path in GuidBlockedList.BlockedPaths)
+            foreach(string path in GuidBlockedPaths.BlockedPaths)
             {
                 try
                 {
