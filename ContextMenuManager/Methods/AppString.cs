@@ -338,6 +338,8 @@ namespace ContextMenuManager.Methods
             public static string Win11CurrentClassic { get; set; }
             public static string Win11CurrentNew { get; set; }
             public static string Win11NoNewMenuItems { get; set; }
+            public static string Loading { get; set; }
+            public static string NotMigrated { get; set; }
             public static string ShowFilePath { get; set; }
             public static string OpenMoreRegedit { get; set; }
             public static string OpenMoreExplorer { get; set; }

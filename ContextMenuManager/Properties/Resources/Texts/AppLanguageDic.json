@@ -246,6 +246,8 @@
       "Win11CurrentClassic": "Current menu style: classic context menu",
       "Win11CurrentNew": "Current menu style: Windows 11 new context menu",
       "Win11NoNewMenuItems": "No manageable Windows 11 new menu items detected",
+      "Loading": "Loading...",
+      "NotMigrated": "This page has not been migrated to the new UI yet",
       "ShowFilePath": "Show file path in the status bar",
       "OpenMoreRegedit": "Open Registry Editor in a separate window",
       "OpenMoreExplorer": "Open File Explorer in a separate window",

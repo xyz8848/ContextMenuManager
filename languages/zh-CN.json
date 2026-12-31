@@ -246,6 +246,8 @@
       "Win11CurrentClassic": "当前菜单样式：经典右键菜单",
       "Win11CurrentNew": "当前菜单样式：Windows 11 新式菜单",
       "Win11NoNewMenuItems": "未检测到可管理的 Win11 新菜单项目",
+      "Loading": "正在加载...",
+      "NotMigrated": "此页面尚未迁移到新界面",
       "ShowFilePath": "状态栏实时显示文件路径",
       "OpenMoreRegedit": "注册表编辑器窗口多开",
       "OpenMoreExplorer": "文件资源管理器窗口多开",

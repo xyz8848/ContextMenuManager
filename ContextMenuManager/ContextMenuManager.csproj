@@ -33,6 +33,11 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <!-- WPF 原型工程复用现有逻辑层（过渡期，后续抽取核心库后移除） -->
+    <InternalsVisibleTo Include="ContextMenuManager.UI" />
+  </ItemGroup>
+
+  <ItemGroup>
     <!-- 随程序发布的多语言文件 -->
     <Content Include="..\languages\*" Link="Config\Languages\%(Filename)%(Extension)">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
