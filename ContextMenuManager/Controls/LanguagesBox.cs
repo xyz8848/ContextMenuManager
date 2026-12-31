@@ -8,6 +8,7 @@ using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Text;
+using System.Threading.Tasks;
 using System.Windows.Forms;
 using System.Xml;
 
@@ -27,11 +28,9 @@ namespace ContextMenuManager.Controls
             btnOpenDir.MouseDown += (sender, e) => ExternalProgram.OpenDirectory(AppConfig.LangsDir);
             lblThank.MouseEnter += (sender, e) => lblThank.ForeColor = Color.FromArgb(0, 162, 255);
             lblThank.MouseLeave += (sender, e) => lblThank.ForeColor = Color.DimGray;
-            btnDownLoad.MouseDown += (sender, e) =>
+            btnDownLoad.MouseDown += async (sender, e) =>
             {
-                this.Cursor = Cursors.WaitCursor;
-                try { this.ShowLanguageDialog(); }
-                finally { this.Cursor = Cursors.Default; }
+                await this.ShowLanguageDialogAsync();
             };
             btnTranslate.MouseDown += (sender, e) =>
             {
@@ -199,14 +198,24 @@ namespace ContextMenuManager.Controls
             return index;
         }
 
-        public void ShowLanguageDialog()
+        private bool showingLanguageDialog;
+
+        public async Task ShowLanguageDialogAsync()
         {
-            using(UAWebClient client = new UAWebClient())
+            if(showingLanguageDialog) return;
+            showingLanguageDialog = true;
+            try
             {
                 XmlDocument doc;
                 try
                 {
-                    doc = client.GetWebJsonToXml(AppConfig.GithubLangsApi);
+                    doc = await RunInBackground(() =>
+                    {
+                        using(UAWebClient client = new UAWebClient())
+                        {
+                            return client.GetWebJsonToXml(AppConfig.GithubLangsApi);
+                        }
+                    });
                 }
                 catch(Exception ex)
                 {
@@ -249,7 +258,13 @@ namespace ContextMenuManager.Controls
                         string fileUrl = $"{AppConfig.GithubLangsRawDir}/{fileName}";
                         try
                         {
-                            client.WebStringToFile(filePath, fileUrl);
+                            await RunInBackground(() =>
+                            {
+                                using(UAWebClient client = new UAWebClient())
+                                {
+                                    client.WebStringToFile(filePath, fileUrl);
+                                }
+                            });
                         }
                         catch(Exception ex)
                         {
@@ -268,6 +283,36 @@ namespace ContextMenuManager.Controls
                         ChangeLanguage();
                     }
                 }
+            }
+            finally
+            {
+                showingLanguageDialog = false;
+            }
+        }
+
+        private async Task RunInBackground(Action action)
+        {
+            this.Cursor = Cursors.WaitCursor;
+            try
+            {
+                await Task.Run(action);
+            }
+            finally
+            {
+                if(!this.IsDisposed) this.Cursor = Cursors.Default;
+            }
+        }
+
+        private async Task<T> RunInBackground<T>(Func<T> action)
+        {
+            this.Cursor = Cursors.WaitCursor;
+            try
+            {
+                return await Task.Run(action);
+            }
+            finally
+            {
+                if(!this.IsDisposed) this.Cursor = Cursors.Default;
             }
         }
 

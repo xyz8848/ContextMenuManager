@@ -20,96 +20,85 @@ namespace ContextMenuManager.Methods
             if(time > DateTime.Today) return;
             AppConfig.LastCheckUpdateTime = DateTime.Today;
             Form owner = Application.OpenForms.Count > 0 ? Application.OpenForms[0] : null;
-            Task.Run(() =>
-            {
-                try { CheckUpdate(false, owner); }
-                catch { }//后台自动检查失败时不打扰用户
-            });
+            _ = PeriodicUpdateAsync(owner);
         }
 
-        /// <summary>检查程序更新，检测到新版本后提醒用户前往浏览器下载</summary>
-        /// <param name="isManual">是否为手动点击检查更新</param>
-        public static void Update(bool isManual)
-        {
-            AppConfig.LastCheckUpdateTime = DateTime.Today;
-            CheckUpdate(isManual, null);
-        }
-
-        /// <summary>检查程序更新</summary>
-        /// <param name="isManual">是否为手动点击检查更新</param>
-        /// <param name="owner">用于在UI线程弹出提醒的主窗体</param>
-        private static void CheckUpdate(bool isManual, Form owner)
+        private static async Task PeriodicUpdateAsync(Form owner)
         {
             try
             {
-                CheckUpdateCore(isManual, owner);
+                UpdateCheckResult result = await CheckAsync();
+                ShowResult(result, false, owner);
             }
-            catch(Exception ex)
-            {
-                ShowWebError(owner, isManual, ex.Message);
-            }
+            catch { }//后台自动检查失败时不打扰用户
         }
 
-        private static void CheckUpdateCore(bool isManual, Form owner)
+        /// <summary>在后台检查最新版本，不访问界面</summary>
+        public static async Task<UpdateCheckResult> CheckAsync()
         {
-            string tagName;
-            string body;
-            using(UAWebClient client = new UAWebClient())
-            {
-                XmlDocument doc = client.GetWebJsonToXml(AppConfig.GithubLatestApi);
-                XmlNode root = doc?.FirstChild;
-                tagName = root?.SelectSingleNode("tag_name")?.InnerText;
-                body = root?.SelectSingleNode("body")?.InnerText;
-            }
-
-            if(string.IsNullOrWhiteSpace(tagName))
-            {
-                if(isManual) ShowUpdateDataInvalid(owner);
-                return;
-            }
-
-            if(!Version.TryParse(tagName.Trim().TrimStart('v', 'V'), out Version webVer))
-            {
-                if(isManual) ShowUpdateDataInvalid(owner);
-                return;
-            }
-
+            (string tagName, string body) = await Task.Run(() => FetchLatestRelease());
+            UpdateCheckResult result = new UpdateCheckResult { Body = body };
+            if(string.IsNullOrWhiteSpace(tagName)) return result;
+            if(!Version.TryParse(tagName.Trim().TrimStart('v', 'V'), out Version webVer)) return result;
             Version appVer = new Version(Application.ProductVersion);
 #if DEBUG
             appVer = new Version(0, 0, 0, 0);//测试用
 #endif
-            if(appVer >= webVer)
-            {
-                if(isManual)
-                {
-                    RunOnUi(owner, () => AppMessageBox.Show(AppString.Message.VersionIsLatest,
-                        MessageBoxButtons.OK, MessageBoxIcon.Information));
-                }
-                return;
-            }
+            result.CurrentVersion = appVer;
+            result.LatestVersion = webVer;
+            return result;
+        }
 
-            string info = AppString.Message.UpdateInfo.Replace("%v1", appVer.ToString()).Replace("%v2", webVer.ToString());
-            if(!string.IsNullOrWhiteSpace(body)) info += "\r\n\r\n" + MachinedInfo(body);
+        private static (string tagName, string body) FetchLatestRelease()
+        {
+            using(UAWebClient client = new UAWebClient())
+            {
+                XmlDocument doc = client.GetWebJsonToXml(AppConfig.GithubLatestApi);
+                XmlNode root = doc?.FirstChild;
+                return (root?.SelectSingleNode("tag_name")?.InnerText,
+                        root?.SelectSingleNode("body")?.InnerText);
+            }
+        }
+
+        /// <summary>显示检查结果（检测到新版本后提醒用户前往浏览器下载）</summary>
+        public static void ShowResult(UpdateCheckResult result, bool isManual, Form owner)
+        {
             RunOnUi(owner, () =>
             {
-                string result = MessageBoxEx.Show(info, AppString.General.AppName,
+                if(result?.LatestVersion == null)
+                {
+                    if(isManual) ShowUpdateDataInvalid(owner);
+                    return;
+                }
+
+                if(result.CurrentVersion >= result.LatestVersion)
+                {
+                    if(isManual)
+                    {
+                        AppMessageBox.Show(AppString.Message.VersionIsLatest,
+                            MessageBoxButtons.OK, MessageBoxIcon.Information);
+                    }
+                    return;
+                }
+
+                string info = AppString.Message.UpdateInfo.Replace("%v1", result.CurrentVersion.ToString()).Replace("%v2", result.LatestVersion.ToString());
+                if(!string.IsNullOrWhiteSpace(result.Body)) info += "\r\n\r\n" + MachinedInfo(result.Body);
+                string choice = MessageBoxEx.Show(info, AppString.General.AppName,
                     new[] { ResourceString.Cancel, AppString.Message.GoToDownload },
                     MessageBoxImage.Information, owner);
-                if(result == AppString.Message.GoToDownload) ExternalProgram.OpenWebUrl(AppConfig.GithubLatest);
+                if(choice == AppString.Message.GoToDownload) ExternalProgram.OpenWebUrl(AppConfig.GithubLatest);
             });
         }
 
         private static void ShowUpdateDataInvalid(Form owner)
         {
-            RunOnUi(owner, () =>
-            {
-                string msg = AppString.Message.UpdateDataInvalid + "\r\n" + AppString.Message.OpenWebUrl;
-                if(AppMessageBox.Show(msg, MessageBoxButtons.OKCancel) != DialogResult.OK) return;
-                ExternalProgram.OpenWebUrl(AppConfig.GithubLatest);
-            });
+            string msg = AppString.Message.UpdateDataInvalid + "\r\n" + AppString.Message.OpenWebUrl;
+            if(AppMessageBox.Show(msg, MessageBoxButtons.OKCancel) != DialogResult.OK) return;
+            ExternalProgram.OpenWebUrl(AppConfig.GithubLatest);
         }
 
-        private static void ShowWebError(Form owner, bool isManual, string detail)
+        /// <summary>显示网络错误（仅手动检查时提示）</summary>
+        public static void ShowWebError(bool isManual, string detail, Form owner)
         {
             if(!isManual) return;
             RunOnUi(owner, () =>
@@ -150,5 +139,13 @@ namespace ContextMenuManager.Methods
             }
             return str;
         }
+    }
+
+    /// <summary>一次更新检查的结果</summary>
+    sealed class UpdateCheckResult
+    {
+        public Version CurrentVersion { get; set; }
+        public Version LatestVersion { get; set; }
+        public string Body { get; set; }
     }
 }

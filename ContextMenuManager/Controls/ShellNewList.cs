@@ -9,6 +9,7 @@ using System.IO;
 using System.Linq;
 using System.Security.AccessControl;
 using System.Security.Principal;
+using System.Threading.Tasks;
 using System.Windows.Forms;
 using System.Xml;
 
@@ -137,8 +138,10 @@ namespace ContextMenuManager.Controls
         {
             NewItem newItem = new NewItem();
             this.AddItem(newItem);
-            newItem.AddNewItem += () =>
+            bool busy = false;
+            newItem.AddNewItem += async () =>
             {
+                if(busy) return;
                 using(FileExtensionDialog dlg = new FileExtensionDialog())
                 {
                     if(dlg.ShowDialog() != DialogResult.OK) return;
@@ -166,37 +169,58 @@ namespace ContextMenuManager.Controls
                         }
                     }
 
-                    byte[] bytes = GetWebShellNewData(extension, out string webError);
-                    if(webError != null)
-                    {
-                        AppMessageBox.Show(AppString.Message.WebDataReadFailed + "\r\n" + webError);
-                    }
+                    busy = true;
                     try
                     {
-                        using(RegistryKey root = Registry.ClassesRoot)
-                        using(RegistryKey exKey = root.OpenSubKey(extension, true))
-                        using(RegistryKey snKey = exKey.CreateSubKey("ShellNew", true))
+                        byte[] bytes = null;
+                        string webError = null;
+                        this.Cursor = Cursors.WaitCursor;
+                        try
                         {
-                            string defaultOpenMode = exKey.GetValue("")?.ToString();
-                            if(string.IsNullOrEmpty(defaultOpenMode)) exKey.SetValue("", openMode);
-
-                            if(bytes != null) snKey.SetValue("Data", bytes, RegistryValueKind.Binary);
-                            else snKey.SetValue("NullFile", "", RegistryValueKind.String);
-
-                            ShellNewItem item = new ShellNewItem(this, snKey.Name);
-                            this.AddItem(item);
-                            item.Focus();
-                            if(item.ItemText.IsNullOrWhiteSpace())
+                            await Task.Run(() =>
                             {
-                                item.ItemText = FileExtension.GetExtentionInfo(FileExtension.AssocStr.FriendlyDocName, extension);
+                                bytes = GetWebShellNewData(extension, out webError);
+                            });
+                        }
+                        finally
+                        {
+                            if(!this.IsDisposed) this.Cursor = Cursors.Default;
+                        }
+                        if(webError != null)
+                        {
+                            AppMessageBox.Show(AppString.Message.WebDataReadFailed + "\r\n" + webError);
+                        }
+                        try
+                        {
+                            using(RegistryKey root = Registry.ClassesRoot)
+                            using(RegistryKey exKey = root.OpenSubKey(extension, true))
+                            using(RegistryKey snKey = exKey.CreateSubKey("ShellNew", true))
+                            {
+                                string defaultOpenMode = exKey.GetValue("")?.ToString();
+                                if(string.IsNullOrEmpty(defaultOpenMode)) exKey.SetValue("", openMode);
+
+                                if(bytes != null) snKey.SetValue("Data", bytes, RegistryValueKind.Binary);
+                                else snKey.SetValue("NullFile", "", RegistryValueKind.String);
+
+                                ShellNewItem item = new ShellNewItem(this, snKey.Name);
+                                this.AddItem(item);
+                                item.Focus();
+                                if(item.ItemText.IsNullOrWhiteSpace())
+                                {
+                                    item.ItemText = FileExtension.GetExtentionInfo(FileExtension.AssocStr.FriendlyDocName, extension);
+                                }
+                                if(ShellNewLockItem.IsLocked) this.SaveSorting();
                             }
-                            if(ShellNewLockItem.IsLocked) this.SaveSorting();
+                        }
+                        catch(Exception ex)
+                        {
+                            AppMessageBox.Show(AppString.Message.OperationFailed.Replace("%v1", ex.Message),
+                                MessageBoxButtons.OK, MessageBoxIcon.Error);
                         }
                     }
-                    catch(Exception ex)
+                    finally
                     {
-                        AppMessageBox.Show(AppString.Message.OperationFailed.Replace("%v1", ex.Message),
-                            MessageBoxButtons.OK, MessageBoxIcon.Error);
+                        busy = false;
                     }
                 }
             };

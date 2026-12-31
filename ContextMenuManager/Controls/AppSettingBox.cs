@@ -1,6 +1,7 @@
 ﻿using BluePointLilac.Controls;
 using BluePointLilac.Methods;
 using ContextMenuManager.Methods;
+using System;
 using System.Drawing;
 using System.IO;
 using System.Linq;
@@ -45,11 +46,36 @@ namespace ContextMenuManager.Controls
             cmbEngine.AutosizeDropDownWidth();
             cmbUpdate.AutosizeDropDownWidth();
 
-            btnUpdate.MouseDown += (sender, e) =>
+            bool checkingUpdate = false;
+            btnUpdate.MouseDown += async (sender, e) =>
             {
-                this.Cursor = Cursors.WaitCursor;
-                Updater.Update(true);
-                this.Cursor = Cursors.Default;
+                if(checkingUpdate) return;
+                checkingUpdate = true;
+                btnUpdate.Enabled = false;
+                Form owner = this.FindForm();
+                try
+                {
+                    UpdateCheckResult result;
+                    this.Cursor = Cursors.WaitCursor;
+                    try
+                    {
+                        result = await Updater.CheckAsync();
+                    }
+                    finally
+                    {
+                        if(!this.IsDisposed) this.Cursor = Cursors.Default;
+                    }
+                    Updater.ShowResult(result, true, owner);
+                }
+                catch(Exception ex)
+                {
+                    Updater.ShowWebError(true, ex.Message, owner);
+                }
+                finally
+                {
+                    if(!this.IsDisposed) btnUpdate.Enabled = true;
+                    checkingUpdate = false;
+                }
             };
             btnConfigDir.MouseDown += (sender, e) => ExternalProgram.OpenDirectory(AppConfig.ConfigDir);
             btnBackupDir.MouseDown += (sender, e) => ExternalProgram.OpenDirectory(AppConfig.BackupDir);
