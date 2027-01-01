@@ -340,6 +340,13 @@ namespace ContextMenuManager.UI.Services
                     key?.SetValue(ClassesValueName, classes, RegistryValueKind.MultiString);
                 }
             }
+            else if(original is string text)
+            {
+                using(RegistryKey key = RegistryEx.GetRegistryKey(ShellNewPath, true, true))
+                {
+                    key?.SetValue(ClassesValueName, text, RegistryValueKind.String);
+                }
+            }
             else
             {
                 using(RegistryKey key = RegistryEx.GetRegistryKey(ShellNewPath, true))

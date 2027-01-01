@@ -1,6 +1,7 @@
 ﻿using BluePointLilac.Methods;
 using Microsoft.Win32;
 using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -44,80 +45,79 @@ namespace ContextMenuManager.Methods
         }
 
 
-        public static readonly Dictionary<string, string> FilePathDic = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        public static readonly ConcurrentDictionary<string, string> FilePathDic
+            = new ConcurrentDictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         /// <summary>从包含现有文件路径的命令语句中提取文件路径</summary>
         /// <param name="command">命令语句</param>
         /// <returns>成功提取返回现有文件路径，否则返回值为null</returns>
         public static string ExtractFilePath(string command)
         {
             if(command.IsNullOrWhiteSpace()) return null;
-            if(FilePathDic.ContainsKey(command)) return FilePathDic[command];
-            else
+            return FilePathDic.GetOrAdd(command, ResolveFilePath);
+        }
+
+        private static string ResolveFilePath(string command)
+        {
+            string filePath = null;
+            string partCmd = Environment.ExpandEnvironmentVariables(command).Replace(@"\\", @"\");
+            if(partCmd.StartsWith(ShellExecuteCommand, StringComparison.OrdinalIgnoreCase))
             {
-                string filePath = null;
-                string partCmd = Environment.ExpandEnvironmentVariables(command).Replace(@"\\", @"\");
-                if(partCmd.StartsWith(ShellExecuteCommand, StringComparison.OrdinalIgnoreCase))
+                partCmd = partCmd.Substring(ShellExecuteCommand.Length);
+                string[] arr = partCmd.Split(new[] { "\",\"" }, StringSplitOptions.None);
+                if(arr.Length > 0)
                 {
-                    partCmd = partCmd.Substring(ShellExecuteCommand.Length);
-                    string[] arr = partCmd.Split(new[] { "\",\"" }, StringSplitOptions.None);
-                    if(arr.Length > 0)
+                    string fileName = arr[0];
+                    if(GetFullFilePath(fileName, out filePath))
                     {
-                        string fileName = arr[0];
-                        if(GetFullFilePath(fileName, out filePath))
+                        return filePath;
+                    }
+                    if(arr.Length > 1)
+                    {
+                        string arguments = arr[1];
+                        filePath = ExtractFilePath(arguments);
+                        if(filePath != null) return filePath;
+                    }
+                }
+            }
+
+            string[] strs = Array.FindAll(partCmd.Split(IllegalChars), str
+                => IgnoreCommandParts.Any(part => !part.Equals(str.Trim()))).Reverse().ToArray();
+
+            foreach(string str1 in strs)
+            {
+                string str2 = str1;
+                int index = -1;
+                do
+                {
+                    List<string> paths = new List<string>();
+                    string path1 = str2.Substring(index + 1);
+                    paths.Add(path1);
+                    if(index > 0)
+                    {
+                        string path2 = str2.Substring(0, index);
+                        paths.Add(path2);
+                    }
+                    int count = paths.Count;
+                    for(int i = 0; i < count; i++)
+                    {
+                        foreach(char c in new[] { ',', '-' })
                         {
-                            FilePathDic.Add(command, filePath);
+                            if(paths[i].Contains(c)) paths.AddRange(paths[i].Split(c));
+                        }
+                    }
+                    foreach(string path in paths)
+                    {
+                        if(GetFullFilePath(path, out filePath))
+                        {
                             return filePath;
                         }
-                        if(arr.Length > 1)
-                        {
-                            string arguments = arr[1];
-                            filePath = ExtractFilePath(arguments);
-                            if(filePath != null) return filePath;
-                        }
                     }
+                    str2 = path1;
+                    index = str2.IndexOf(' ');
                 }
-
-                string[] strs = Array.FindAll(partCmd.Split(IllegalChars), str
-                    => IgnoreCommandParts.Any(part => !part.Equals(str.Trim()))).Reverse().ToArray();
-
-                foreach(string str1 in strs)
-                {
-                    string str2 = str1;
-                    int index = -1;
-                    do
-                    {
-                        List<string> paths = new List<string>();
-                        string path1 = str2.Substring(index + 1);
-                        paths.Add(path1);
-                        if(index > 0)
-                        {
-                            string path2 = str2.Substring(0, index);
-                            paths.Add(path2);
-                        }
-                        int count = paths.Count;
-                        for(int i = 0; i < count; i++)
-                        {
-                            foreach(char c in new[] { ',', '-' })
-                            {
-                                if(paths[i].Contains(c)) paths.AddRange(paths[i].Split(c));
-                            }
-                        }
-                        foreach(string path in paths)
-                        {
-                            if(GetFullFilePath(path, out filePath))
-                            {
-                                FilePathDic.Add(command, filePath);
-                                return filePath;
-                            }
-                        }
-                        str2 = path1;
-                        index = str2.IndexOf(' ');
-                    }
-                    while(index != -1);
-                }
-                FilePathDic.Add(command, null);
-                return null;
+                while(index != -1);
             }
+            return null;
         }
 
         /// <summary>移除文件或文件夹名称中的非法字符</summary>

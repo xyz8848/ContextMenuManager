@@ -1,12 +1,11 @@
 ﻿using BluePointLilac.Methods;
 using Microsoft.Win32;
 using System;
-using System.Collections.Generic;
+using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.Drawing;
 using System.Globalization;
 using System.IO;
-using System.Text;
 
 namespace ContextMenuManager.Methods
 {
@@ -28,13 +27,14 @@ namespace ContextMenuManager.Methods
 
         private static readonly IniWriter UserDic = new IniWriter(AppConfig.UserGuidInfosDic);
         private static readonly IniReader WebDic = new IniReader(AppConfig.WebGuidInfosDic);
-        private static readonly IniReader AppDic = new IniReader(new StringBuilder(Properties.Resources.GuidInfosDic));
-        private static readonly Dictionary<Guid, IconLocation> IconLocationDic = new Dictionary<Guid, IconLocation>();
-        private static readonly Dictionary<Guid, string> ItemTextDic = new Dictionary<Guid, string>();
-        private static readonly Dictionary<Guid, Image> ItemImageDic = new Dictionary<Guid, Image>();
-        private static readonly Dictionary<Guid, string> FilePathDic = new Dictionary<Guid, string>();
-        private static readonly Dictionary<Guid, string> ClsidPathDic = new Dictionary<Guid, string>();
-        private static readonly Dictionary<Guid, string> UwpNameDic = new Dictionary<Guid, string>();
+        private static readonly IniReader AppDic = new IniReader(new System.Text.StringBuilder(Properties.Resources.GuidInfosDic));
+        //页面加载、右键菜单分属不同线程，缓存字典必须支持并发读写
+        private static readonly ConcurrentDictionary<Guid, IconLocation> IconLocationDic = new ConcurrentDictionary<Guid, IconLocation>();
+        private static readonly ConcurrentDictionary<Guid, string> ItemTextDic = new ConcurrentDictionary<Guid, string>();
+        private static readonly ConcurrentDictionary<Guid, Image> ItemImageDic = new ConcurrentDictionary<Guid, Image>();
+        private static readonly ConcurrentDictionary<Guid, string> FilePathDic = new ConcurrentDictionary<Guid, string>();
+        private static readonly ConcurrentDictionary<Guid, string> ClsidPathDic = new ConcurrentDictionary<Guid, string>();
+        private static readonly ConcurrentDictionary<Guid, string> UwpNameDic = new ConcurrentDictionary<Guid, string>();
 
         /// <summary>重新加载字典</summary>
         public static void ReloadDics()
@@ -42,7 +42,7 @@ namespace ContextMenuManager.Methods
             WebDic.LoadFile(AppConfig.WebGuidInfosDic);
             IconLocationDic.Clear();
             ItemTextDic.Clear();
-            ItemImageDic.Clear();
+            ClearImages();
             FilePathDic.Clear();
             ClsidPathDic.Clear();
             UwpNameDic.Clear();
@@ -50,12 +50,27 @@ namespace ContextMenuManager.Methods
 
         public static void RemoveDic(Guid guid)
         {
-            IconLocationDic.Remove(guid);
-            ItemTextDic.Remove(guid);
-            ItemImageDic.Remove(guid);
-            FilePathDic.Remove(guid);
-            ClsidPathDic.Remove(guid);
-            UwpNameDic.Remove(guid);
+            IconLocationDic.TryRemove(guid, out _);
+            ItemTextDic.TryRemove(guid, out _);
+            if(ItemImageDic.TryRemove(guid, out Image image)) DisposeImage(image);
+            FilePathDic.TryRemove(guid, out _);
+            ClsidPathDic.TryRemove(guid, out _);
+            UwpNameDic.TryRemove(guid, out _);
+        }
+
+        private static void ClearImages()
+        {
+            foreach(Guid guid in ItemImageDic.Keys)
+            {
+                if(ItemImageDic.TryRemove(guid, out Image image)) DisposeImage(image);
+            }
+        }
+
+        /// <summary>释放缓存图标；共享的系统默认图标不归缓存所有</summary>
+        private static void DisposeImage(Image image)
+        {
+            if(image == null || ReferenceEquals(image, AppImage.SystemFile)) return;
+            try { image.Dispose(); } catch { }
         }
 
         private static bool TryGetValue(Guid guid, string key, out string value)
@@ -71,169 +86,169 @@ namespace ContextMenuManager.Methods
 
         public static string GetFilePath(Guid guid)
         {
+            if(guid.Equals(Guid.Empty)) return null;
+            return FilePathDic.GetOrAdd(guid, ResolveFilePath);
+        }
+
+        private static string ResolveFilePath(Guid guid)
+        {
             string filePath = null;
-            if(guid.Equals(Guid.Empty)) return filePath;
-            if(FilePathDic.ContainsKey(guid)) filePath = FilePathDic[guid];
+            string uwpName = GetUwpName(guid);
+            if(!string.IsNullOrEmpty(uwpName))
+            {
+                filePath = UwpHelper.GetFilePath(uwpName, guid);
+            }
             else
             {
-                string uwpName = GetUwpName(guid);
-                if(!string.IsNullOrEmpty(uwpName))
+                foreach(string clsidPath in ClsidPaths)
                 {
-                    filePath = UwpHelper.GetFilePath(uwpName, guid);
-                }
-                else
-                {
-                    foreach(string clsidPath in ClsidPaths)
+                    using(RegistryKey guidKey = RegistryEx.GetRegistryKey($@"{clsidPath}\{guid:B}"))
                     {
-                        using(RegistryKey guidKey = RegistryEx.GetRegistryKey($@"{clsidPath}\{guid:B}"))
+                        if(guidKey == null) continue;
+                        foreach(string keyName in new[] { "InprocServer32", "LocalServer32" })
                         {
-                            if(guidKey == null) continue;
-                            foreach(string keyName in new[] { "InprocServer32", "LocalServer32" })
+                            using(RegistryKey key = guidKey.OpenSubKey(keyName))
                             {
-                                using(RegistryKey key = guidKey.OpenSubKey(keyName))
+                                if(key == null) continue;
+                                string value1 = key.GetValue("CodeBase")?.ToString().Replace("file:///", "").Replace('/', '\\');
+                                if(File.Exists(value1))
                                 {
-                                    if(key == null) continue;
-                                    string value1 = key.GetValue("CodeBase")?.ToString().Replace("file:///", "").Replace('/', '\\');
-                                    if(File.Exists(value1))
-                                    {
-                                        filePath = value1; break;
-                                    }
-                                    string value2 = key.GetValue("")?.ToString();
-                                    value2 = ObjectPath.ExtractFilePath(value2);
-                                    if(File.Exists(value2))
-                                    {
-                                        filePath = value2; break;
-                                    }
+                                    filePath = value1; break;
+                                }
+                                string value2 = key.GetValue("")?.ToString();
+                                value2 = ObjectPath.ExtractFilePath(value2);
+                                if(File.Exists(value2))
+                                {
+                                    filePath = value2; break;
                                 }
                             }
-                            if(File.Exists(filePath))
-                            {
-                                if(ClsidPathDic.ContainsKey(guid)) ClsidPathDic[guid] = guidKey.Name;
-                                else ClsidPathDic.Add(guid, guidKey.Name);
-                                break;
-                            }
+                        }
+                        if(File.Exists(filePath))
+                        {
+                            ClsidPathDic[guid] = guidKey.Name;
+                            break;
                         }
                     }
                 }
-                FilePathDic.Add(guid, filePath);
             }
             return filePath;
         }
 
         public static string GetClsidPath(Guid guid)
         {
-            if(ClsidPathDic.ContainsKey(guid)) return ClsidPathDic[guid];
-            foreach(string path in ClsidPaths)
+            return ClsidPathDic.GetOrAdd(guid, g =>
             {
-                using(RegistryKey key = RegistryEx.GetRegistryKey($@"{path}\{guid:B}"))
+                foreach(string path in ClsidPaths)
                 {
-                    if(key != null) return key.Name;
+                    using(RegistryKey key = RegistryEx.GetRegistryKey($@"{path}\{g:B}"))
+                    {
+                        if(key != null) return key.Name;
+                    }
                 }
-            }
-            return null;
+                return null;
+            });
         }
 
         public static string GetText(Guid guid)
         {
-            string itemText = null;
-            if(guid.Equals(Guid.Empty)) return itemText;
-            if(ItemTextDic.ContainsKey(guid)) itemText = ItemTextDic[guid];
-            else
+            if(guid.Equals(Guid.Empty)) return null;
+            return ItemTextDic.GetOrAdd(guid, ResolveText);
+        }
+
+        private static string ResolveText(Guid guid)
+        {
+            string itemText;
+            if(TryGetValue(guid, "ResText", out itemText))
             {
-                if(TryGetValue(guid, "ResText", out itemText))
+                itemText = GetAbsStr(guid, itemText, true);
+                itemText = ResourceString.GetDirectString(itemText);
+            }
+            if(itemText.IsNullOrWhiteSpace())
+            {
+                string uiText = CultureInfo.CurrentUICulture.Name + "-Text";
+                TryGetValue(guid, uiText, out itemText);
+                if(itemText.IsNullOrWhiteSpace())
                 {
-                    itemText = GetAbsStr(guid, itemText, true);
+                    TryGetValue(guid, "Text", out itemText);
                     itemText = ResourceString.GetDirectString(itemText);
                 }
-                if(itemText.IsNullOrWhiteSpace())
+            }
+            if(itemText.IsNullOrWhiteSpace())
+            {
+                foreach(string clsidPath in ClsidPaths)
                 {
-                    string uiText = CultureInfo.CurrentUICulture.Name + "-Text";
-                    TryGetValue(guid, uiText, out itemText);
-                    if(itemText.IsNullOrWhiteSpace())
+                    foreach(string value in new[] { "LocalizedString", "InfoTip", "" })
                     {
-                        TryGetValue(guid, "Text", out itemText);
+                        itemText = Registry.GetValue($@"{clsidPath}\{guid:B}", value, null)?.ToString();
                         itemText = ResourceString.GetDirectString(itemText);
-                    }
-                }
-                if(itemText.IsNullOrWhiteSpace())
-                {
-                    foreach(string clsidPath in ClsidPaths)
-                    {
-                        foreach(string value in new[] { "LocalizedString", "InfoTip", "" })
-                        {
-                            itemText = Registry.GetValue($@"{clsidPath}\{guid:B}", value, null)?.ToString();
-                            itemText = ResourceString.GetDirectString(itemText);
-                            if(!itemText.IsNullOrWhiteSpace()) break;
-                        }
                         if(!itemText.IsNullOrWhiteSpace()) break;
                     }
+                    if(!itemText.IsNullOrWhiteSpace()) break;
                 }
-                if(itemText.IsNullOrWhiteSpace())
+            }
+            if(itemText.IsNullOrWhiteSpace())
+            {
+                string filePath = GetFilePath(guid);
+                if(File.Exists(filePath))
                 {
-                    string filePath = GetFilePath(guid);
-                    if(File.Exists(filePath))
+                    itemText = FileVersionInfo.GetVersionInfo(filePath).FileDescription;
+                    if(itemText.IsNullOrWhiteSpace())
                     {
-                        itemText = FileVersionInfo.GetVersionInfo(filePath).FileDescription;
-                        if(itemText.IsNullOrWhiteSpace())
-                        {
-                            itemText = Path.GetFileName(filePath);
-                        }
+                        itemText = Path.GetFileName(filePath);
                     }
-                    else itemText = null;
                 }
-                ItemTextDic.Add(guid, itemText);
+                else itemText = null;
             }
             return itemText;
         }
 
         public static Image GetImage(Guid guid)
         {
-            if(ItemImageDic.TryGetValue(guid, out Image image)) return image;
+            return ItemImageDic.GetOrAdd(guid, CreateImage);
+        }
+
+        private static Image CreateImage(Guid guid)
+        {
             IconLocation location = GetIconLocation(guid);
             string iconPath = location.IconPath;
             int iconIndex = location.IconIndex;
-            if(iconPath == null && iconIndex == 0) image = AppImage.SystemFile;
-            else if(Path.GetFileName(iconPath).ToLower() == "shell32.dll" && iconIndex == 0) image = AppImage.SystemFile;
-            else image = ResourceIcon.GetIcon(iconPath, iconIndex)?.ToBitmap() ?? AppImage.SystemFile;
-            ItemImageDic.Add(guid, image);
-            return image;
+            if(iconPath == null && iconIndex == 0) return AppImage.SystemFile;
+            if(Path.GetFileName(iconPath).ToLower() == "shell32.dll" && iconIndex == 0) return AppImage.SystemFile;
+            return ResourceIcon.GetIcon(iconPath, iconIndex)?.ToBitmap() ?? AppImage.SystemFile;
         }
 
         public static IconLocation GetIconLocation(Guid guid)
         {
+            if(guid.Equals(Guid.Empty)) return new IconLocation();
+            return IconLocationDic.GetOrAdd(guid, ResolveIconLocation);
+        }
+
+        private static IconLocation ResolveIconLocation(Guid guid)
+        {
             IconLocation location = new IconLocation();
-            if(guid.Equals(Guid.Empty)) return location;
-            if(IconLocationDic.ContainsKey(guid)) location = IconLocationDic[guid];
-            else
+            if(TryGetValue(guid, "Icon", out string value))
             {
-                if(TryGetValue(guid, "Icon", out string value))
+                value = GetAbsStr(guid, value, false);
+                int index = value.LastIndexOf(',');
+                if(int.TryParse(value.Substring(index + 1), out int iconIndex))
                 {
-                    value = GetAbsStr(guid, value, false);
-                    int index = value.LastIndexOf(',');
-                    if(int.TryParse(value.Substring(index + 1), out int iconIndex))
-                    {
-                        location.IconPath = value.Substring(0, index);
-                        location.IconIndex = iconIndex;
-                    }
-                    else location.IconPath = value;
+                    location.IconPath = value.Substring(0, index);
+                    location.IconIndex = iconIndex;
                 }
-                else location.IconPath = GetFilePath(guid);
-                IconLocationDic.Add(guid, location);
+                else location.IconPath = value;
             }
+            else location.IconPath = GetFilePath(guid);
             return location;
         }
 
         public static string GetUwpName(Guid guid)
         {
-            string uwpName = null;
-            if(guid.Equals(Guid.Empty)) return uwpName;
-            if(UwpNameDic.ContainsKey(guid)) uwpName = UwpNameDic[guid];
-            else
+            if(guid.Equals(Guid.Empty)) return null;
+            return UwpNameDic.GetOrAdd(guid, g =>
             {
-                TryGetValue(guid, "UwpName", out uwpName);
-                UwpNameDic.Add(guid, uwpName);
-            }
-            return uwpName;
+                TryGetValue(g, "UwpName", out string uwpName);
+                return uwpName;
+            });
         }
 
         private static string GetAbsStr(Guid guid, string relStr, bool isName)

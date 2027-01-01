@@ -61,10 +61,8 @@ namespace ContextMenuManager.UI.Views
             ImageSource icon = null;
             if(valid)
             {
-                using(System.Drawing.Image img = GuidInfo.GetImage(guid))
-                {
-                    icon = IconHelper.FromImage(img);
-                }
+                //缓存图标由 GuidInfo 持有，调用方不可释放
+                icon = IconHelper.FromImage(GuidInfo.GetImage(guid));
             }
             return new GuidBlockedItemViewModel
             {

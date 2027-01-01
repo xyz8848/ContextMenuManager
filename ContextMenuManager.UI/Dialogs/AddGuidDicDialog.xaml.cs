@@ -27,10 +27,8 @@ namespace ContextMenuManager.UI.Dialogs
             GuidInfo.IconLocation location = SafeIconLocation(guid);
             IconPath = location.IconPath;
             IconIndex = location.IconIndex;
-            using(System.Drawing.Image image = GuidInfo.GetImage(guid))
-            {
-                imgPreview.Source = IconHelper.FromImage(image);
-            }
+            //缓存图标由 GuidInfo 持有，调用方不可释放
+            imgPreview.Source = IconHelper.FromImage(GuidInfo.GetImage(guid));
             UpdateIconPathText();
         }
 
