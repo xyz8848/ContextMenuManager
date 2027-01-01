@@ -222,9 +222,10 @@ namespace ContextMenuManager.UI
 
         private async Task ShowPageAsync(NavItem item)
         {
+            //不立即Dispose旧令牌源：旧页面LoadAsync可能仍在用该token，待其自身结束在finally释放
             pageLoadCts?.Cancel();
-            pageLoadCts?.Dispose();
-            CancellationTokenSource cts = pageLoadCts = new CancellationTokenSource();
+            CancellationTokenSource cts = new CancellationTokenSource();
+            pageLoadCts = cts;
 
             PageHost.Content = null;
             DispatcherTimer skeletonTimer = StartSkeletonTimer(cts);
@@ -235,8 +236,7 @@ namespace ContextMenuManager.UI
                 if(SlowLoadDelayMs > 0) await Task.Delay(SlowLoadDelayMs);
 #endif
                 if(page is INavPage navPage) await navPage.LoadAsync(cts.Token);
-                skeletonTimer.Stop();
-                if(cts.IsCancellationRequested || cts != pageLoadCts) return;
+                if(cts.IsCancellationRequested || !ReferenceEquals(cts, pageLoadCts)) return;
                 PageHost.Content = page;
                 //页面淡入，衔接骨架屏消失
                 page.Opacity = 0;
@@ -245,14 +245,17 @@ namespace ContextMenuManager.UI
             }
             catch(OperationCanceledException)
             {
-                skeletonTimer.Stop();
-                return;
             }
             catch(Exception ex)
             {
-                skeletonTimer.Stop();
-                if(cts.IsCancellationRequested) return;
+                if(cts.IsCancellationRequested || !ReferenceEquals(cts, pageLoadCts)) return;
                 PageHost.Content = new PlaceholderPage(item.Title, ex.Message);
+            }
+            finally
+            {
+                skeletonTimer.Stop();
+                if(ReferenceEquals(pageLoadCts, cts)) pageLoadCts = null;
+                cts.Dispose();
             }
         }
 
@@ -277,6 +280,7 @@ namespace ContextMenuManager.UI
 
         private void MainWindow_Closing(object sender, System.ComponentModel.CancelEventArgs e)
         {
+            pageLoadCts?.Cancel();
             if(WindowState == WindowState.Normal)
             {
                 AppConfig.MainFormSize = new System.Drawing.Size((int)ActualWidth, (int)ActualHeight);

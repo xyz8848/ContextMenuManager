@@ -264,46 +264,49 @@ namespace ContextMenuManager.UI.Services
             if(prefixedA && prefixedB)
             {
                 //两者都带两位序号时只互换序号，尽量保持文件名其余部分不变
-                string newNameA = $"{fileNameB.Substring(0, 2)}{fileNameA.Substring(2)}";
-                string newNameB = $"{fileNameA.Substring(0, 2)}{fileNameB.Substring(2)}";
-                newPathA = ObjectPath.GetNewPathWithIndex($@"{dirPath}\{newNameA}", ObjectPath.PathType.File);
-                newPathB = ObjectPath.GetNewPathWithIndex($@"{dirPath}\{newNameB}", ObjectPath.PathType.File);
-                File.Move(filePathA, newPathA);
-                try
-                {
-                    File.Move(filePathB, newPathB);
-                }
-                catch
-                {
-                    File.Move(newPathA, filePathA);
-                    throw;
-                }
+                newPathA = $@"{dirPath}\{fileNameB.Substring(0, 2)}{fileNameA.Substring(2)}";
+                newPathB = $@"{dirPath}\{fileNameA.Substring(0, 2)}{fileNameB.Substring(2)}";
             }
             else
             {
-                //没有序号前缀时直接互换文件名，先移到临时文件避免重名冲突
-                string tempPath = $@"{dirPath}\{Guid.NewGuid():N}.tmp";
-                File.Move(filePathA, tempPath);
+                //没有序号前缀时直接互换文件名
+                newPathA = filePathB;
+                newPathB = filePathA;
+            }
+            //先全部移到中间名再落位，避免主体名相同（如 01 - Foo 与 02 - Foo）时目标路径仍被占用
+            if(!string.Equals(newPathA, filePathA, StringComparison.OrdinalIgnoreCase)
+                || !string.Equals(newPathB, filePathB, StringComparison.OrdinalIgnoreCase))
+            {
+                string tempA = $@"{dirPath}\{Guid.NewGuid():N}.tmp";
+                string tempB = $@"{dirPath}\{Guid.NewGuid():N}.tmp";
+                File.Move(filePathA, tempA);
                 try
                 {
-                    File.Move(filePathB, filePathA);
+                    File.Move(filePathB, tempB);
                     try
                     {
-                        File.Move(tempPath, filePathB);
+                        File.Move(tempA, newPathA);
+                        try
+                        {
+                            File.Move(tempB, newPathB);
+                        }
+                        catch
+                        {
+                            File.Move(newPathA, tempA);
+                            throw;
+                        }
                     }
                     catch
                     {
-                        File.Move(filePathA, filePathB);
+                        if(File.Exists(tempB) && !File.Exists(filePathB)) File.Move(tempB, filePathB);
                         throw;
                     }
                 }
                 catch
                 {
-                    if(File.Exists(tempPath) && !File.Exists(filePathA)) File.Move(tempPath, filePathA);
+                    if(File.Exists(tempA) && !File.Exists(filePathA)) File.Move(tempA, filePathA);
                     throw;
                 }
-                newPathA = filePathB;
-                newPathB = filePathA;
             }
             //文件移动全部成功后再同步desktop.ini，避免中途失败留下错位映射
             DesktopIni.DeleteLocalizedFileNames(filePathA);

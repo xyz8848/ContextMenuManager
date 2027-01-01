@@ -330,14 +330,51 @@ namespace ContextMenuManager.UI.Services
             }
         }
 
+        /// <summary>恢复原始Classes值，用于SetLocked失败回滚</summary>
+        private static void RestoreClasses(object original)
+        {
+            if(original is string[] classes)
+            {
+                using(RegistryKey key = RegistryEx.GetRegistryKey(ShellNewPath, true, true))
+                {
+                    key?.SetValue(ClassesValueName, classes, RegistryValueKind.MultiString);
+                }
+            }
+            else
+            {
+                using(RegistryKey key = RegistryEx.GetRegistryKey(ShellNewPath, true))
+                {
+                    key?.DeleteValue(ClassesValueName, false);
+                }
+            }
+        }
+
         /// <summary>启用/关闭锁定；启用时按当前显示顺序写入 Classes 并锁定注册表权限</summary>
+        /// <remarks>中途失败时回滚Classes与ACL，避免留下已写Classes但未加锁的半锁状态</remarks>
         public static void SetLocked(bool locked, IEnumerable<string> orderedExtensions)
         {
-            UnLock();
-            if(locked)
+            bool wasLocked = IsLocked();
+            object originalClasses = Registry.GetValue(ShellNewPath, ClassesValueName, null);
+            try
             {
-                WriteClasses(orderedExtensions);
-                Lock();
+                if(wasLocked) UnLock();
+                if(locked)
+                {
+                    WriteClasses(orderedExtensions);
+                    Lock();
+                }
+            }
+            catch
+            {
+                try
+                {
+                    //尽量恢复到调用前状态
+                    if(IsLocked()) UnLock();
+                    RestoreClasses(originalClasses);
+                    if(wasLocked) Lock();
+                }
+                catch { /* 回滚失败保留原始异常 */ }
+                throw;
             }
         }
 

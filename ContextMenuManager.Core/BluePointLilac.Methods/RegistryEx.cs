@@ -163,7 +163,15 @@ namespace BluePointLilac.Methods
                     //仅在写入被拒绝时临时接管该项权限，打开句柄后立即恢复原所有者与DACL
                     using(RegTrustedInstaller.OwnershipScope scope = RegTrustedInstaller.TakeOwnership(regPath))
                     {
-                        return root.OpenSubKey(keyPath, writable);
+                        RegistryKey key = root.OpenSubKey(keyPath, writable);
+                        //恢复失败说明系统键ACL仍处于提权状态，不能静默忽略
+                        if(!scope.Restore())
+                        {
+                            key?.Dispose();
+                            throw new InvalidOperationException(
+                                "Failed to restore registry permissions: " + regPath, scope.RestoreError);
+                        }
+                        return key;
                     }
                 }
             }

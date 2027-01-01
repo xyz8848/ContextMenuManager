@@ -29,6 +29,7 @@ namespace ContextMenuManager.UI.Views
         private bool canAddExisting;
         private bool canEnhance;
         private string navKey;
+        private CancellationTokenSource contextMenuCts;
 
         /// <summary>本页对应的导航键，供标题旁的刷新按钮重建页面</summary>
         public string NavKey
@@ -91,6 +92,7 @@ namespace ContextMenuManager.UI.Views
 
         private void ApplyEntries(List<ShellMenuEntry> entries)
         {
+            contextMenuCts?.Cancel();
             rows.Clear();
             foreach(ShellMenuEntry entry in entries)
             {
@@ -570,9 +572,13 @@ namespace ContextMenuManager.UI.Views
             e.Handled = true;
             FrameworkElement target = (FrameworkElement)sender;
             ShellMenuEntry entry = vm.Entry;
-            ContextMenu menu = new ContextMenu();
+            //新的右键请求或页面刷新会取消旧请求，避免迟到的后台查询弹出过期菜单
+            contextMenuCts?.Cancel();
+            CancellationTokenSource cts = new CancellationTokenSource();
+            contextMenuCts = cts;
             try
             {
+                ContextMenu menu = new ContextMenu();
                 switch(entry.Kind)
                 {
                     case ShellEntryKind.Rule:
@@ -588,26 +594,36 @@ namespace ContextMenuManager.UI.Views
                         var guidData = await Task.Run(() => (
                             Blocked: ShellMenuService.IsGuidBlocked(entry.Guid),
                             ClsidPath: GuidInfo.GetClsidPath(entry.Guid),
-                            RegKeyExists: !string.IsNullOrEmpty(entry.RegPath) && RegKeyExists(entry.RegPath)));
+                            RegKeyExists: !string.IsNullOrEmpty(entry.RegPath) && RegKeyExists(entry.RegPath)), cts.Token);
+                        if(cts.IsCancellationRequested || !ReferenceEquals(contextMenuCts, cts)) return;
                         BuildGuidMenu(menu, entry, guidData.Blocked,
                             entry.RegPath, entry.ItemFilePath, guidData.ClsidPath, guidData.RegKeyExists);
                         break;
                     default:
                         var shellData = await Task.Run(() => (
                             State: ShellMenuService.GetState(entry),
-                            RegKeyExists: !string.IsNullOrEmpty(entry.RegPath) && RegKeyExists(entry.RegPath)));
+                            RegKeyExists: !string.IsNullOrEmpty(entry.RegPath) && RegKeyExists(entry.RegPath)), cts.Token);
+                        if(cts.IsCancellationRequested || !ReferenceEquals(contextMenuCts, cts)) return;
                         BuildShellMenu(menu, vm, shellData.State, shellData.RegKeyExists);
                         break;
                 }
+                //菜单打开前确认请求未被取消、目标行仍属于当前列表，避免弹出旧行菜单
+                if(cts.IsCancellationRequested || !ReferenceEquals(contextMenuCts, cts)) return;
+                if(!rows.Contains(vm) || !target.IsLoaded) return;
+                if(menu.Items.Count == 0) return;
+                menu.PlacementTarget = target;
+                menu.IsOpen = true;
             }
+            catch(OperationCanceledException) { }
             catch(Exception ex)
             {
                 _ = AppDialog.ShowErrorAsync(ex);
-                return;
             }
-            if(menu.Items.Count == 0) return;
-            menu.PlacementTarget = target;
-            menu.IsOpen = true;
+            finally
+            {
+                if(ReferenceEquals(contextMenuCts, cts)) contextMenuCts = null;
+                cts.Dispose();
+            }
         }
 
         private void BuildGuidMenu(ContextMenu menu, ShellMenuEntry entry, bool blocked, string regPath,

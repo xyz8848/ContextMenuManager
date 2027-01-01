@@ -1,5 +1,6 @@
 ﻿using Microsoft.Win32;
 using System;
+using System.Runtime.ExceptionServices;
 using System.Runtime.InteropServices;
 using System.Security;
 using System.Security.AccessControl;
@@ -217,24 +218,39 @@ namespace BluePointLilac.Methods
                 this.grantedRule = grantedRule;
             }
 
+            /// <summary>最近一次恢复失败的原因；恢复成功时为null</summary>
+            public Exception RestoreError { get; private set; }
+
             /// <summary>恢复原所有者与DACL并释放特权，可重复调用</summary>
-            public void Restore()
+            /// <returns>恢复成功返回true；失败时返回false且RestoreError记录原因</returns>
+            public bool Restore()
             {
-                if(restored) return;
+                if(restored) return RestoreError == null;
                 restored = true;
                 try
                 {
                     RegistryRights rights = RegistryRights.TakeOwnership | RegistryRights.ChangePermissions | RegistryRights.ReadPermissions;
                     using(RegistryKey key = RegistryEx.GetRegistryKey(regPath, RegistryKeyPermissionCheck.ReadWriteSubTree, rights))
                     {
-                        if(key == null) return;
+                        if(key == null)
+                        {
+                            RestoreError = new InvalidOperationException("Cannot open registry key to restore permissions: " + regPath);
+                            return false;
+                        }
                         RegistrySecurity security = key.GetAccessControl(AccessControlSections.Access | AccessControlSections.Owner);
                         security.RemoveAccessRuleSpecific(grantedRule);
                         security.SetOwner(originalOwner);
                         key.SetAccessControl(security);
                     }
+                    RestoreError = null;
+                    return true;
                 }
-                catch { /* 恢复权限失败不影响调用流程 */ }
+                catch(Exception ex)
+                {
+                    //不静默吞掉：交由调用方决定告警或抛出，避免系统键ACL悄悄停留在提权后的状态
+                    RestoreError = ex;
+                    return false;
+                }
                 finally
                 {
                     identity?.Dispose();
@@ -303,7 +319,24 @@ namespace BluePointLilac.Methods
             {
                 using(OwnershipScope scope = TakeOwnership(regPath))
                 {
-                    action();
+                    Exception actionError = null;
+                    try
+                    {
+                        action();
+                    }
+                    catch(Exception error)
+                    {
+                        actionError = error;
+                    }
+                    //先显式恢复权限并检查结果，再决定抛出操作失败还是权限恢复失败
+                    if(!scope.Restore())
+                    {
+                        InvalidOperationException restoreError = new InvalidOperationException(
+                            "Failed to restore registry permissions: " + regPath, scope.RestoreError);
+                        if(actionError != null) throw new AggregateException(actionError, restoreError);
+                        throw restoreError;
+                    }
+                    if(actionError != null) ExceptionDispatchInfo.Capture(actionError).Throw();
                 }
             }
         }

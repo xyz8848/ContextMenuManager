@@ -58,7 +58,14 @@ namespace ContextMenuManager.UI.Views
                     {
                         if(shellKey == null) continue;
                         List<string> names = shellKey.GetSubKeyNames().ToList();
-                        if(names.Contains("open", StringComparer.OrdinalIgnoreCase)) names.Insert(0, "open");
+                        //优先尝试 open，但不重复插入已有的 open 项
+                        int openIndex = names.FindIndex(name => name.Equals("open", StringComparison.OrdinalIgnoreCase));
+                        if(openIndex > 0)
+                        {
+                            string openName = names[openIndex];
+                            names.RemoveAt(openIndex);
+                            names.Insert(0, openName);
+                        }
                         string keyName = names.Find(name =>
                         {
                             using(RegistryKey cmdKey = shellKey.OpenSubKey(name))
@@ -186,8 +193,10 @@ namespace ContextMenuManager.UI.Views
             if(!await AppDialog.ConfirmAsync(AppString.Message.ConfirmDelete)) return;
             try
             {
-                RegistryEx.DeleteKeyTree(vm.RegPath);
-                using(RegistryKey key = RegistryEx.GetRegistryKey(RegistryEx.GetParentPath(RegistryEx.GetParentPath(vm.RegPath))))
+                //连同所在动词项（...\shell\{keyName}）一起删除，避免只删 command 后留下空动词键
+                string shellPath = RegistryEx.GetParentPath(RegistryEx.GetParentPath(vm.RegPath));
+                RegistryEx.DeleteKeyTree(RegistryEx.GetParentPath(vm.RegPath));
+                using(RegistryKey key = RegistryEx.GetRegistryKey(shellPath))
                 {
                     if(key != null && key.GetSubKeyNames().Length == 0) RegistryEx.DeleteKeyTree(vm.AppPath);
                 }

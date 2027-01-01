@@ -47,6 +47,8 @@ namespace ContextMenuManager.Tests
         [Fact]
         public void EncodingType_Falls_Back_To_System_Ansi()
         {
+            //不依赖其它测试先触发 EncodingType 静态构造注册代码页提供程序
+            Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
             string path = Path.Combine(tempDir, "ansi.txt");
             File.WriteAllBytes(path, new byte[] { 0xD6, 0xD0, 0xCE, 0xC4 });
             Encoding expected = Encoding.GetEncoding(CultureInfo.CurrentCulture.TextInfo.ANSICodePage);
