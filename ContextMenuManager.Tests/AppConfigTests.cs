@@ -30,6 +30,19 @@ namespace ContextMenuManager.Tests
         }
 
         [Fact]
+        public void UpdateFrequency_Defaults_To_Daily()
+        {
+            File.WriteAllText(AppConfig.ConfigIni, "[General]\r\n");
+            AppConfig.ReloadConfig();
+            Assert.Equal(1, AppConfig.UpdateFrequency);
+            foreach(int day in new[] { 1, 7, 30, 90, -1 })
+            {
+                AppConfig.UpdateFrequency = day;
+                Assert.Equal(day, AppConfig.UpdateFrequency);
+            }
+        }
+
+        [Fact]
         public void EmbeddedLanguages_Contains_ZhCn()
         {
             Assert.True(AppConfig.EmbeddedLanguages.TryGetValue("zh-CN", out string json));

@@ -13,7 +13,7 @@ namespace ContextMenuManager.UI.Views
 {
     public partial class SettingsPage : UserControl, INavPage
     {
-        private static readonly int[] UpdateDays = { 7, 30, 90, -1 };
+        private static readonly int[] UpdateDays = { 1, 7, 30, 90, -1 };
         private bool initializing = true;
 
         public SettingsPage()
@@ -41,6 +41,7 @@ namespace ContextMenuManager.UI.Views
             ToolTipService.SetToolTip(btnBackupDir, AppString.Menu.FileLocation);
             ToolTipService.SetToolTip(btnUpdate, AppString.Tip.ImmediatelyCheck);
 
+            cmbUpdate.Items.Add(AppString.Other.OnceADay);
             cmbUpdate.Items.Add(AppString.Other.OnceAWeek);
             cmbUpdate.Items.Add(AppString.Other.OnceAMonth);
             cmbUpdate.Items.Add(AppString.Other.OnceASeason);
@@ -151,16 +152,10 @@ namespace ContextMenuManager.UI.Views
 
         private void SetUpdateIndex()
         {
-            int index = 1;
-            switch(AppConfig.UpdateFrequency)
-            {
-                case 7: index = 0; break;
-                case 90: index = 2; break;
-                case -1: index = 3; break;
-            }
+            int index = Array.IndexOf(UpdateDays, AppConfig.UpdateFrequency);
             bool old = initializing;
             initializing = true;
-            cmbUpdate.SelectedIndex = index;
+            cmbUpdate.SelectedIndex = index < 0 ? 0 : index;
             initializing = old;
         }
 

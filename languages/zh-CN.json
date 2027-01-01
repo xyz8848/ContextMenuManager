@@ -271,6 +271,7 @@
       "ConfigPath": "配置和数据文件保存位置",
       "AutoBackup": "删除菜单时自动备份注册表",
       "SetUpdateFrequency": "设置程序自动检查更新频率",
+      "OnceADay": "每天一次",
       "OnceAWeek": "每周一次",
       "OnceAMonth": "每月一次",
       "OnceASeason": "每季一次",

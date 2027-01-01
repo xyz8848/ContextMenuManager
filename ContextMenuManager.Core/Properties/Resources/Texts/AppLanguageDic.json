@@ -271,6 +271,7 @@
       "ConfigPath": "Save location of configuration and data files",
       "AutoBackup": "Automatically back up the registry when deleting menus",
       "SetUpdateFrequency": "How often to check update",
+      "OnceADay": "Once a day",
       "OnceAWeek": "Once a week",
       "OnceAMonth": "Once a month",
       "OnceASeason": "Once every three months",

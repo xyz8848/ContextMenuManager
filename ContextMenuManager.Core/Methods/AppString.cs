@@ -336,6 +336,7 @@ namespace ContextMenuManager.Methods
             public static string ConfigPath { get; set; }
             public static string AutoBackup { get; set; }
             public static string SetUpdateFrequency { get; set; }
+            public static string OnceADay { get; set; }
             public static string OnceAWeek { get; set; }
             public static string OnceAMonth { get; set; }
             public static string OnceASeason { get; set; }

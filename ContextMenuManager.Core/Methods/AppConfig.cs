@@ -265,9 +265,9 @@ namespace ContextMenuManager.Methods
                 string value = GetGeneralValue("UpdateFrequency");
                 if(int.TryParse(value, out int day))
                 {
-                    if(day == -1 || day == 7 || day == 90) return day;
+                    if(day == 1 || day == 7 || day == 30 || day == 90 || day == -1) return day;
                 }
-                return 30;
+                return 1;
             }
             set => SetGeneralValue("UpdateFrequency", value);
         }
