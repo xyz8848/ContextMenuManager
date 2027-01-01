@@ -6,7 +6,6 @@ using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Reflection;
-using System.Windows.Forms;
 
 namespace ContextMenuManager.Methods
 {
@@ -15,7 +14,6 @@ namespace ContextMenuManager.Methods
         static AppConfig()
         {
             LoadEmbeddedLanguages();
-            MigrateLegacyPortableConfig();
             CreateDirectory();
             ReloadConfig();
             LoadLanguage();
@@ -26,7 +24,7 @@ namespace ContextMenuManager.Methods
         public const string GithubLatestApi = "https://api.github.com/repos/xyz8848/ContextMenuManager/releases/latest";
 
         /// <summary>配置目录固定为AppData，exe旁不再保存任何配置</summary>
-        public static readonly string AppDataDir = Environment.ExpandEnvironmentVariables(@"%AppData%\ContextMenuManager");
+        public static readonly string AppDataDir = Environment.ExpandEnvironmentVariables(@"%AppData%\github.xyz8848.context-menu-manager");
         public static readonly string ConfigDir = $@"{AppDataDir}\Config";
         public static string ConfigIni = $@"{ConfigDir}\Config.ini";
         public static string BackupDir = $@"{ConfigDir}\Backup";
@@ -93,44 +91,6 @@ namespace ContextMenuManager.Methods
         }
 
         private static readonly List<string> CreatedDirs = new List<string>();
-
-        /// <summary>
-        /// 迁移旧版便携模式遗留的exe旁Config目录：仅搬运用户数据(Config.ini、Backup、
-        /// Programs、Dictionaries\User、Languages)到AppData后删除旧目录；
-        /// 随包种子文件(Config\Dictionaries\Web)不迁移，词典缺失时App启动会从内嵌资源自愈。
-        /// </summary>
-        private static void MigrateLegacyPortableConfig()
-        {
-            MigrateLegacyPortableConfig($@"{Application.StartupPath}\Config");
-        }
-
-        /// <summary>legacyDir参数化以便单元测试指定迁移源目录</summary>
-        internal static void MigrateLegacyPortableConfig(string legacyDir)
-        {
-            try
-            {
-                if(!File.Exists($@"{legacyDir}\Config.ini")) return;
-                CopyDirectory($@"{legacyDir}\Backup", BackupDir);
-                CopyDirectory($@"{legacyDir}\Programs", ProgramsDir);
-                CopyDirectory($@"{legacyDir}\Dictionaries\User", UserDicsDir);
-                CopyDirectory($@"{legacyDir}\Languages", LangsDir);
-                File.Copy($@"{legacyDir}\Config.ini", ConfigIni, true);
-                Directory.Delete(legacyDir, true);
-            }
-            catch { /*迁移失败不影响启动，下次运行重试*/ }
-        }
-
-        private static void CopyDirectory(string srcDirPath, string dstDirPath)
-        {
-            if(!Directory.Exists(srcDirPath)) return;
-            dstDirPath = Directory.CreateDirectory(dstDirPath).FullName;
-            foreach(string srcFile in Directory.GetFiles(srcDirPath, "*", SearchOption.AllDirectories))
-            {
-                string dstFile = $@"{dstDirPath}{srcFile.Substring(srcDirPath.Length)}";
-                Directory.CreateDirectory(Path.GetDirectoryName(dstFile));
-                File.Copy(srcFile, dstFile, true);
-            }
-        }
 
         private static void CreateDirectory()
         {
