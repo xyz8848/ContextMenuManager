@@ -28,11 +28,16 @@ namespace ContextMenuManager.UI
         private readonly string defaultStatusText;
         private bool pageHoverActive;
 
+#if DEBUG
         /// <summary>骨架屏淡入前的延迟阈值，加载快于该值则不显示骨架，避免闪烁</summary>
         private static readonly int SkeletonDelayMs = int.TryParse(Environment.GetEnvironmentVariable("CMM_SKELETON_DELAY_MS"), out int sd) && sd > 0 ? sd : 200;
 
         /// <summary>测试钩子：人为放慢页面加载，便于观察骨架屏效果（仅测试环境使用）</summary>
         private static readonly int SlowLoadDelayMs = int.TryParse(Environment.GetEnvironmentVariable("CMM_SLOW_LOAD_MS"), out int sl) ? sl : 0;
+#else
+        /// <summary>骨架屏淡入前的延迟阈值，加载快于该值则不显示骨架，避免闪烁</summary>
+        private const int SkeletonDelayMs = 200;
+#endif
 
         public MainWindow()
         {
@@ -226,7 +231,9 @@ namespace ContextMenuManager.UI
             try
             {
                 UserControl page = CreatePage(item);
+#if DEBUG
                 if(SlowLoadDelayMs > 0) await Task.Delay(SlowLoadDelayMs);
+#endif
                 if(page is INavPage navPage) await navPage.LoadAsync(cts.Token);
                 skeletonTimer.Stop();
                 if(cts.IsCancellationRequested || cts != pageLoadCts) return;
