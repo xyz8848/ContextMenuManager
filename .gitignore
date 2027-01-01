@@ -262,3 +262,6 @@ __pycache__/
 
 # WPF temporary project files
 *_wpftmp.csproj
+
+# Local release artifacts
+dist/
