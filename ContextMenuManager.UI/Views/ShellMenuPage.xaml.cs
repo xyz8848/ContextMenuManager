@@ -564,7 +564,7 @@ namespace ContextMenuManager.UI.Views
 
         // ===== 右键菜单 =====
 
-        private void Row_ContextMenu(object sender, MouseButtonEventArgs e)
+        private async void Row_ContextMenu(object sender, MouseButtonEventArgs e)
         {
             if((sender as FrameworkElement)?.DataContext is not ShellEntryVm vm) return;
             e.Handled = true;
@@ -583,15 +583,20 @@ namespace ContextMenuManager.UI.Views
                         });
                         break;
                     case ShellEntryKind.Uwp:
-                        BuildGuidMenu(menu, entry, ShellMenuService.IsGuidBlocked(entry.Guid),
-                            entry.RegPath, entry.ItemFilePath, GuidInfo.GetClsidPath(entry.Guid));
-                        break;
                     case ShellEntryKind.ShellEx:
-                        BuildGuidMenu(menu, entry, ShellMenuService.IsGuidBlocked(entry.Guid),
-                            entry.RegPath, entry.ItemFilePath, GuidInfo.GetClsidPath(entry.Guid));
+                        //注册表查询放到后台线程，避免弹出菜单时阻塞UI线程
+                        var guidData = await Task.Run(() => (
+                            Blocked: ShellMenuService.IsGuidBlocked(entry.Guid),
+                            ClsidPath: GuidInfo.GetClsidPath(entry.Guid),
+                            RegKeyExists: !string.IsNullOrEmpty(entry.RegPath) && RegKeyExists(entry.RegPath)));
+                        BuildGuidMenu(menu, entry, guidData.Blocked,
+                            entry.RegPath, entry.ItemFilePath, guidData.ClsidPath, guidData.RegKeyExists);
                         break;
                     default:
-                        BuildShellMenu(menu, vm);
+                        var shellData = await Task.Run(() => (
+                            State: ShellMenuService.GetState(entry),
+                            RegKeyExists: !string.IsNullOrEmpty(entry.RegPath) && RegKeyExists(entry.RegPath)));
+                        BuildShellMenu(menu, vm, shellData.State, shellData.RegKeyExists);
                         break;
                 }
             }
@@ -605,7 +610,8 @@ namespace ContextMenuManager.UI.Views
             menu.IsOpen = true;
         }
 
-        private void BuildGuidMenu(ContextMenu menu, ShellMenuEntry entry, bool blocked, string regPath, string filePath, string clsidPath)
+        private void BuildGuidMenu(ContextMenu menu, ShellMenuEntry entry, bool blocked, string regPath,
+            string filePath, string clsidPath, bool regKeyExists)
         {
             ItemCollection items = menu.Items;
             MenuItem guidMenu = new MenuItem { Header = AppString.Menu.HandleGuid };
@@ -624,15 +630,14 @@ namespace ContextMenuManager.UI.Views
             }
             items.Add(guidMenu);
             items.Add(new Separator());
-            AddDetailsMenu(items, entry.Title, regPath, filePath, null, null);
+            AddDetailsMenu(items, entry.Title, regPath, filePath, null, null, regKeyExists);
             items.Add(new Separator());
             AddAsyncAction(items, AppString.Menu.Delete, () => DeleteEntryAsync(entry));
         }
 
-        private void BuildShellMenu(ContextMenu menu, ShellEntryVm vm)
+        private void BuildShellMenu(ContextMenu menu, ShellEntryVm vm, ShellEntryState state, bool regKeyExists)
         {
             ShellMenuEntry entry = vm.Entry;
-            ShellEntryState state = ShellMenuService.GetState(entry);
             ItemCollection items = menu.Items;
 
             AddAsyncAction(items, AppString.Menu.ChangeText, () => ChangeShellTextAsync(vm, state));
@@ -681,14 +686,14 @@ namespace ContextMenuManager.UI.Views
             AddFlagItem(otherMenu.Items, AppString.Menu.ShowAsDisabledIfHidden, "ShowAsDisabledIfHidden", state.ShowAsDisabledIfHidden, state, entry, true);
             if(otherMenu.Items.Count > 0) items.Add(otherMenu);
 
-            AddDetailsMenu(items, entry.Title, entry.RegPath, state.ItemFilePath, state, vm);
+            AddDetailsMenu(items, entry.Title, entry.RegPath, state.ItemFilePath, state, vm, regKeyExists);
 
             items.Add(new Separator());
             AddAsyncAction(items, AppString.Menu.Delete, () => DeleteEntryAsync(entry));
         }
 
         private void AddDetailsMenu(ItemCollection parent, string searchText, string regPath, string filePath,
-            ShellEntryState state = null, ShellEntryVm vm = null)
+            ShellEntryState state = null, ShellEntryVm vm = null, bool regKeyExists = false)
         {
             MenuItem detailsMenu = new MenuItem { Header = AppString.Menu.Details };
             AddAction(detailsMenu.Items, AppString.Menu.WebSearch, () => OpenWebSearch(searchText));
@@ -709,7 +714,7 @@ namespace ContextMenuManager.UI.Views
             {
                 AddAction(detailsMenu.Items, AppString.Menu.RegistryLocation,
                     () => ExternalProgram.JumpRegEdit(regPath, null, AppConfig.OpenMoreRegedit));
-                if(RegKeyExists(regPath))
+                if(regKeyExists)
                 {
                     AddAsyncAction(detailsMenu.Items, AppString.Menu.ExportRegistry, () => ExportRegistryAsync(searchText, regPath));
                 }
@@ -1042,7 +1047,7 @@ namespace ContextMenuManager.UI.Views
                 if(AppConfig.AutoBackup)
                 {
                     if(!await AppDialog.ConfirmAsync(AppString.Message.DeleteButCanRestore)) return;
-                    if(!string.IsNullOrEmpty(entry.RegPath) && RegKeyExists(entry.RegPath))
+                    if(!string.IsNullOrEmpty(entry.RegPath) && await Task.Run(() => RegKeyExists(entry.RegPath)))
                     {
                         try
                         {
