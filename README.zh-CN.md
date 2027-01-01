@@ -15,7 +15,7 @@
 
 ## 从源码构建
 
-* 自包含发布：`dotnet publish ContextMenuManager.UI\ContextMenuManager.UI.csproj -c Release -r win-x64 --self-contained true`
+* 单文件发布（与 Release 产物一致，需要 .NET 10 Desktop Runtime）：`dotnet publish ContextMenuManager.UI\ContextMenuManager.UI.csproj -c Release -r win-x64 --self-contained false -p:PublishSingleFile=true`
 * 源码构建：安装 .NET 10 SDK 后执行 `dotnet build ContextMenuManager.sln -c Release`
 
 ## 主要功能

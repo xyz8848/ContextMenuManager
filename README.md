@@ -15,7 +15,7 @@ This project is built on .NET 10 (WPF, Fluent UI).
 
 ## Build from source
 
-* Self-contained publish: `dotnet publish ContextMenuManager.UI\ContextMenuManager.UI.csproj -c Release -r win-x64 --self-contained true`
+* Single-file publish (same as the release build, requires the .NET 10 Desktop Runtime): `dotnet publish ContextMenuManager.UI\ContextMenuManager.UI.csproj -c Release -r win-x64 --self-contained false -p:PublishSingleFile=true`
 * Build from source: with the .NET 10 SDK installed, run `dotnet build ContextMenuManager.sln -c Release`
 
 ## Key features
