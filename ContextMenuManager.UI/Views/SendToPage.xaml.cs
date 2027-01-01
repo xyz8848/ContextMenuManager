@@ -9,6 +9,7 @@ using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Drawing;
 using System.IO;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
@@ -19,7 +20,7 @@ using System.Windows.Media;
 namespace ContextMenuManager.UI.Views
 {
     /// <summary>“发送到”菜单：SendTo 文件夹内容、文件夹位置与相关系统开关</summary>
-    public partial class SendToPage : UserControl, INavPage
+    public partial class SendToPage : UserControl, INavPage, ISearchFocusTarget
     {
         private readonly ObservableCollection<SendToItemVm> items = new ObservableCollection<SendToItemVm>();
         private readonly ObservableCollection<SendToRuleVm> rules = new ObservableCollection<SendToRuleVm>();
@@ -67,6 +68,13 @@ namespace ContextMenuManager.UI.Views
                 if(AppConfig.HideDisabledItems && !vm.IsVisible) continue;
                 items.Add(vm);
             }
+        }
+
+        public void FocusItem(string key)
+        {
+            if(string.IsNullOrEmpty(key)) return;
+            SendToItemVm vm = items.FirstOrDefault(i => string.Equals(i.Entry.FilePath, key, StringComparison.OrdinalIgnoreCase));
+            if(vm != null) SearchFocusHelper.FocusItem(ItemsHost, vm);
         }
 
         private async Task ReloadAsync()

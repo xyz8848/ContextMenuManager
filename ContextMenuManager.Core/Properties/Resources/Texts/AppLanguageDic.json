@@ -237,6 +237,13 @@
       "Win11ClassicMenu": "Windows 11 uses a simplified new context menu by default. \r\n Checking this option restores the full classic context menu. \r\n Restart Explorer for the change to take effect (current user only).",
       "Win11NewMenuItem": "Unchecking hides this item from the Windows 11 new menu. \r\n Check it again to restore it. Restart Explorer to apply."
     },
+    "Search": {
+      "Placeholder": "Search all context menu items",
+      "Loading": "Loading menu items...",
+      "NoResults": "No matching context menu items",
+      "ResultCount": "Found %s items",
+      "Clear": "Clear"
+    },
     "Other": {
       "CustomFolder": "Customize this &folder...",
       "BuildSendtoMenu": "Create \"Send to\" submenu",

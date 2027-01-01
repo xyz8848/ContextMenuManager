@@ -5,6 +5,7 @@ using ContextMenuManager.UI.Services;
 using ContextMenuManager.UI.Views;
 using System;
 using System.Collections.Generic;
+using System.Collections.ObjectModel;
 using System.Linq;
 using System.Reflection;
 using System.Threading;
@@ -27,6 +28,13 @@ namespace ContextMenuManager.UI
         private bool initialized;
         private readonly string defaultStatusText;
         private bool pageHoverActive;
+        private const int WM_NCHITTEST = 0x0084;
+        private const int HTCLIENT = 1;
+
+        private readonly ObservableCollection<GlobalSearchEntry> searchResults = new ObservableCollection<GlobalSearchEntry>();
+        private IReadOnlyList<GlobalSearchEntry> searchIndex;
+        private Task<IReadOnlyList<GlobalSearchEntry>> searchIndexTask;
+        private DateTime searchIndexBuiltAt;
 
 #if DEBUG
         /// <summary>骨架屏淡入前的延迟阈值，加载快于该值则不显示骨架，避免闪烁</summary>
@@ -64,6 +72,15 @@ namespace ContextMenuManager.UI
             StatusText.Text = defaultStatusText;
             PageHost.MouseMove += PageHost_MouseMove;
             PageHost.MouseLeave += PageHost_MouseLeave;
+            SearchPlaceholder.Text = AppString.Search.Placeholder;
+            SearchClearButton.ToolTip = AppString.Search.Clear;
+            SearchResultList.ItemsSource = searchResults;
+            PreviewKeyDown += MainWindow_PreviewKeyDown;
+            PreviewMouseDown += MainWindow_PreviewMouseDown;
+            Deactivated += MainWindow_Deactivated;
+            LocationChanged += MainWindow_LocationChanged;
+            UpdateSearchBoxVisuals();
+            AppTitleBar.WndProcInvoked += OnTitleBarWndProc;
             groups = NavigationTree.Build();
             NavGroups.ItemsSource = groups;
             ShellRestartService.RestartRequested += OnRestartRequested;
@@ -132,12 +149,293 @@ namespace ContextMenuManager.UI
             return null;
         }
 
-        private async void OnNavigateRequested(string key)
+        private async void OnNavigateRequested(string key, string focusKey)
         {
             NavItem item = groups.SelectMany(g => g.Items).FirstOrDefault(i => !i.IsSpacer && i.Key == key);
             if(item == null) return;
-            //刷新按钮等场景：目标就是当前页时必须强制重载，否则会被"已选中"短路
-            await SelectAsync(item, forceReload: ReferenceEquals(selectedItem, item));
+            bool same = ReferenceEquals(selectedItem, item);
+            //刷新按钮等场景：目标就是当前页时必须强制重载；搜索结果带定位键时只定位不重载
+            await SelectAsync(item, forceReload: same && string.IsNullOrEmpty(focusKey));
+            if(string.IsNullOrEmpty(focusKey)) return;
+            await Dispatcher.InvokeAsync(() => { }, DispatcherPriority.Loaded);
+            if(PageHost.Content is ISearchFocusTarget target) target.FocusItem(focusKey);
+        }
+
+        // ===== 全局搜索 =====
+
+        /// <summary>
+        /// 搜索框覆盖在标题栏区域上。Wpf.Ui 的 TitleBar 会把标题栏内的命中测试结果置为 HTCAPTION（用于拖动窗口），
+        /// 导致左键点不到搜索框；这里对搜索框范围内的 WM_NCHITTEST 返回 HTCLIENT，让点击正常交给 WPF 控件。
+        /// </summary>
+        private void OnTitleBarWndProc(object sender, HwndProcEventArgs e)
+        {
+            if(e.Message != WM_NCHITTEST || SearchBoxHost == null || !SearchBoxHost.IsVisible) return;
+            if(PresentationSource.FromVisual(SearchBoxHost) == null) return;
+            long lParam = e.LParam.ToInt64();
+            int x = (short)(lParam & 0xFFFF);
+            int y = (short)((lParam >> 16) & 0xFFFF);
+            Point point = SearchBoxHost.PointFromScreen(new Point(x, y));
+            if(point.X < 0 || point.Y < 0 || point.X >= SearchBoxHost.ActualWidth || point.Y >= SearchBoxHost.ActualHeight) return;
+            e.Handled = true;
+            e.ReturnValue = new IntPtr(HTCLIENT);
+        }
+
+        private void MainWindow_PreviewKeyDown(object sender, KeyEventArgs e)
+        {
+            if(Keyboard.Modifiers == ModifierKeys.Control && (e.Key == Key.K || e.Key == Key.F))
+            {
+                e.Handled = true;
+                FocusSearchBox();
+                return;
+            }
+            if(e.Key == Key.Escape && SearchPopup.IsOpen && !SearchBox.IsKeyboardFocused)
+            {
+                CloseSearchPopup();
+                e.Handled = true;
+            }
+        }
+
+        private void MainWindow_PreviewMouseDown(object sender, MouseButtonEventArgs e)
+        {
+            if(!SearchPopup.IsOpen) return;
+            if(e.OriginalSource is DependencyObject source && IsDescendantOf(source, SearchBoxHost)) return;
+            CloseSearchPopup();
+        }
+
+        private void MainWindow_Deactivated(object sender, EventArgs e)
+        {
+            CloseSearchPopup();
+        }
+
+        private void MainWindow_LocationChanged(object sender, EventArgs e)
+        {
+            CloseSearchPopup();
+        }
+
+        private static bool IsDescendantOf(DependencyObject source, DependencyObject ancestor)
+        {
+            while(source != null)
+            {
+                if(ReferenceEquals(source, ancestor)) return true;
+                source = source is Visual ? VisualTreeHelper.GetParent(source) : LogicalTreeHelper.GetParent(source);
+            }
+            return false;
+        }
+
+        private void FocusSearchBox()
+        {
+            SearchBox.Focus();
+            SearchBox.SelectAll();
+            UpdateSearchBoxVisuals();
+        }
+
+        private void UpdateSearchBoxVisuals()
+        {
+            bool hasText = !string.IsNullOrEmpty(SearchBox.Text);
+            SearchPlaceholder.Visibility = hasText ? Visibility.Collapsed : Visibility.Visible;
+            SearchClearButton.Visibility = hasText ? Visibility.Visible : Visibility.Collapsed;
+            SearchHint.Visibility = hasText ? Visibility.Collapsed : Visibility.Visible;
+        }
+
+        private void SetSearchBoxFocused(bool focused)
+        {
+            SearchBoxHost.SetResourceReference(Border.BorderBrushProperty,
+                focused ? "AccentFillColorDefaultBrush" : "ControlStrokeColorSecondaryBrush");
+        }
+
+        private void SearchBox_GotKeyboardFocus(object sender, KeyboardFocusChangedEventArgs e)
+        {
+            SetSearchBoxFocused(true);
+            if(searchIndex == null) _ = EnsureSearchIndexAsync(false);
+            else if(DateTime.Now - searchIndexBuiltAt > TimeSpan.FromMinutes(1)) _ = EnsureSearchIndexAsync(true);
+            if(!string.IsNullOrWhiteSpace(SearchBox.Text))
+            {
+                OpenSearchPopup();
+                ApplySearchFilter();
+            }
+        }
+
+        private void SearchBox_LostKeyboardFocus(object sender, KeyboardFocusChangedEventArgs e)
+        {
+            Dispatcher.BeginInvoke(new Action(() =>
+            {
+                SetSearchBoxFocused(false);
+                if(SearchPopup.IsOpen && !SearchBox.IsKeyboardFocusWithin
+                    && !(SearchPopup.Child?.IsKeyboardFocusWithin ?? false))
+                {
+                    CloseSearchPopup();
+                }
+            }), DispatcherPriority.Input);
+        }
+
+        private void SearchBox_TextChanged(object sender, TextChangedEventArgs e)
+        {
+            UpdateSearchBoxVisuals();
+            string query = SearchBox.Text.Trim();
+            if(query.Length == 0)
+            {
+                CloseSearchPopup();
+                return;
+            }
+            OpenSearchPopup();
+            if(searchIndex == null)
+            {
+                ShowSearchLoading();
+                _ = EnsureSearchIndexAsync(false);
+                return;
+            }
+            ApplySearchFilter();
+        }
+
+        private void SearchBox_PreviewKeyDown(object sender, KeyEventArgs e)
+        {
+            switch(e.Key)
+            {
+                case Key.Down:
+                    MoveSearchSelection(1);
+                    e.Handled = true;
+                    break;
+                case Key.Up:
+                    MoveSearchSelection(-1);
+                    e.Handled = true;
+                    break;
+                case Key.Enter:
+                    if(SearchPopup.IsOpen && SearchResultList.SelectedItem is GlobalSearchEntry entry)
+                    {
+                        e.Handled = true;
+                        ActivateSearchEntry(entry);
+                    }
+                    break;
+                case Key.Escape:
+                    e.Handled = true;
+                    if(SearchPopup.IsOpen) CloseSearchPopup();
+                    else SearchBox.Clear();
+                    break;
+                case Key.F5:
+                    e.Handled = true;
+                    _ = EnsureSearchIndexAsync(true);
+                    break;
+            }
+        }
+
+        private void SearchClearButton_Click(object sender, RoutedEventArgs e)
+        {
+            SearchBox.Clear();
+            FocusSearchBox();
+        }
+
+        private void SearchResultList_PreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+        {
+            //在按下时立即激活：避免弹窗因焦点变化在 MouseUp 之前关闭，导致点击结果项无响应
+            DependencyObject source = e.OriginalSource as DependencyObject;
+            while(source != null && source is not ListBoxItem)
+            {
+                source = source is Visual ? VisualTreeHelper.GetParent(source) : LogicalTreeHelper.GetParent(source);
+            }
+            if(source is ListBoxItem { DataContext: GlobalSearchEntry entry })
+            {
+                e.Handled = true;
+                ActivateSearchEntry(entry);
+            }
+        }
+
+        private void MoveSearchSelection(int delta)
+        {
+            if(!SearchPopup.IsOpen)
+            {
+                if(string.IsNullOrWhiteSpace(SearchBox.Text)) return;
+                OpenSearchPopup();
+                ApplySearchFilter();
+            }
+            int count = searchResults.Count;
+            if(count == 0) return;
+            int index = SearchResultList.SelectedIndex;
+            if(index < 0) index = delta > 0 ? 0 : count - 1;
+            else index = Math.Max(0, Math.Min(count - 1, index + delta));
+            SearchResultList.SelectedIndex = index;
+            SearchResultList.ScrollIntoView(SearchResultList.SelectedItem);
+        }
+
+        private void ActivateSearchEntry(GlobalSearchEntry entry)
+        {
+            if(entry == null) return;
+            CloseSearchPopup();
+            SearchBox.Clear();
+            Keyboard.ClearFocus();
+            NavigationRequest.Raise(entry.NavKey, entry.FocusKey);
+        }
+
+        private void OpenSearchPopup()
+        {
+            if(SearchPopup.IsOpen || string.IsNullOrWhiteSpace(SearchBox.Text)) return;
+            SearchPopup.IsOpen = true;
+        }
+
+        private void CloseSearchPopup()
+        {
+            if(SearchPopup.IsOpen) SearchPopup.IsOpen = false;
+        }
+
+        private void ShowSearchLoading()
+        {
+            searchResults.Clear();
+            SearchStatusText.Text = AppString.Search.Loading;
+            SearchResultList.Visibility = Visibility.Collapsed;
+        }
+
+        private void ApplySearchFilter()
+        {
+            if(SearchPopup.IsOpen && string.IsNullOrWhiteSpace(SearchBox.Text)) return;
+            if(searchIndex == null)
+            {
+                ShowSearchLoading();
+                return;
+            }
+            List<GlobalSearchEntry> matches = GlobalSearchService.Search(searchIndex, SearchBox.Text, 200, out int total);
+            searchResults.Clear();
+            foreach(GlobalSearchEntry entry in matches) searchResults.Add(entry);
+            if(total == 0)
+            {
+                SearchStatusText.Text = AppString.Search.NoResults;
+                SearchResultList.Visibility = Visibility.Collapsed;
+                return;
+            }
+            SearchStatusText.Text = AppString.Search.ResultCount.Replace("%s", total.ToString());
+            SearchResultList.Visibility = Visibility.Visible;
+            SearchResultList.SelectedIndex = matches.Count > 0 ? 0 : -1;
+        }
+
+        private Task<IReadOnlyList<GlobalSearchEntry>> StartSearchIndexBuild()
+        {
+            if(searchIndexTask != null && !searchIndexTask.IsCompleted) return searchIndexTask;
+            searchIndexTask = Task.Run(() => GlobalSearchService.BuildIndex());
+            return searchIndexTask;
+        }
+
+        private async Task EnsureSearchIndexAsync(bool force)
+        {
+            if(!force && searchIndex != null) return;
+            Task<IReadOnlyList<GlobalSearchEntry>> task = StartSearchIndexBuild();
+            IReadOnlyList<GlobalSearchEntry> result = null;
+            try
+            {
+                result = await task;
+            }
+            catch(Exception)
+            {
+                //索引构建失败时回退为空索引，避免搜索框一直停在加载状态
+            }
+            if(result != null)
+            {
+                searchIndex = result;
+                searchIndexBuiltAt = DateTime.Now;
+            }
+            else if(searchIndex == null)
+            {
+                searchIndex = Array.Empty<GlobalSearchEntry>();
+                searchIndexBuiltAt = DateTime.Now;
+            }
+            if(SearchPopup.IsOpen && !string.IsNullOrWhiteSpace(SearchBox.Text)) ApplySearchFilter();
         }
 
         private void OnRestartRequested()

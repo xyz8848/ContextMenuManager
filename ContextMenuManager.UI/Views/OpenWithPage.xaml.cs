@@ -19,7 +19,7 @@ using System.Windows.Media;
 
 namespace ContextMenuManager.UI.Views
 {
-    public partial class OpenWithPage : UserControl, INavPage
+    public partial class OpenWithPage : UserControl, INavPage, ISearchFocusTarget
     {
         private readonly ObservableCollection<OpenWithItemViewModel> items = new ObservableCollection<OpenWithItemViewModel>();
 
@@ -33,98 +33,38 @@ namespace ContextMenuManager.UI.Views
 
         public async Task LoadAsync(CancellationToken token)
         {
-            List<OpenWithItemViewModel> list = await Task.Run(() => LoadItems(token), token);
+            List<OpenWithItemData> list = await Task.Run(() => OpenWithService.Load(token), token);
             token.ThrowIfCancellationRequested();
             items.Clear();
-            foreach(OpenWithItemViewModel vm in list)
+            foreach(OpenWithItemData data in list)
             {
+                OpenWithItemViewModel vm = CreateViewModel(data);
                 if(AppConfig.HideDisabledItems && !vm.IsVisible) continue;
                 items.Add(vm);
             }
         }
 
-        private static List<OpenWithItemViewModel> LoadItems(CancellationToken token)
+        private static OpenWithItemViewModel CreateViewModel(OpenWithItemData data)
         {
-            List<OpenWithItemViewModel> list = new List<OpenWithItemViewModel>();
-            using(RegistryKey root = Registry.ClassesRoot)
-            using(RegistryKey appKey = root.OpenSubKey("Applications"))
-            {
-                if(appKey == null) return list;
-                foreach(string appName in appKey.GetSubKeyNames())
-                {
-                    token.ThrowIfCancellationRequested();
-                    if(!appName.Contains('.')) continue;
-                    using(RegistryKey shellKey = appKey.OpenSubKey($@"{appName}\shell"))
-                    {
-                        if(shellKey == null) continue;
-                        List<string> names = shellKey.GetSubKeyNames().ToList();
-                        //优先尝试 open，但不重复插入已有的 open 项
-                        int openIndex = names.FindIndex(name => name.Equals("open", StringComparison.OrdinalIgnoreCase));
-                        if(openIndex > 0)
-                        {
-                            string openName = names[openIndex];
-                            names.RemoveAt(openIndex);
-                            names.Insert(0, openName);
-                        }
-                        string keyName = names.Find(name =>
-                        {
-                            using(RegistryKey cmdKey = shellKey.OpenSubKey(name))
-                            {
-                                return cmdKey != null && cmdKey.GetValue("NeverDefault") == null;
-                            }
-                        });
-                        if(keyName == null) continue;
-                        using(RegistryKey commandKey = shellKey.OpenSubKey($@"{keyName}\command"))
-                        {
-                            if(commandKey == null) continue;
-                            string command = commandKey.GetValue("")?.ToString();
-                            if(ObjectPath.ExtractFilePath(command) == null) continue;
-                            list.Add(CreateViewModel(commandKey.Name));
-                        }
-                    }
-                }
-            }
-            return list;
-        }
-
-        private static OpenWithItemViewModel CreateViewModel(string regPath)
-        {
-            string shellPath = RegistryEx.GetParentPath(regPath);
-            string appPath = RegistryEx.GetParentPath(RegistryEx.GetParentPath(shellPath));
-            string filePath = ObjectPath.ExtractFilePath(Registry.GetValue(regPath, "", null)?.ToString());
-            bool nameEquals = !string.IsNullOrEmpty(filePath)
-                && RegistryEx.GetKeyName(appPath).Equals(Path.GetFileName(filePath), StringComparison.OrdinalIgnoreCase);
-
-            string title = null;
-            if(nameEquals) title = ResourceString.GetDirectString(Registry.GetValue(appPath, "FriendlyAppName", null)?.ToString());
-            if(string.IsNullOrEmpty(title) && !string.IsNullOrEmpty(filePath))
-            {
-                try { title = FileVersionInfo.GetVersionInfo(filePath).FileDescription; } catch { }
-            }
-            if(string.IsNullOrEmpty(title)) title = string.IsNullOrEmpty(filePath) ? RegistryEx.GetKeyName(appPath) : Path.GetFileName(filePath);
-
-            ImageSource icon = null;
-            if(!string.IsNullOrEmpty(filePath) && File.Exists(filePath))
-            {
-                try
-                {
-                    using(Icon icon2 = Icon.ExtractAssociatedIcon(filePath)) icon = IconHelper.FromIcon(icon2);
-                }
-                catch { }
-            }
-
             OpenWithItemViewModel vm = new OpenWithItemViewModel
             {
-                RegPath = regPath,
-                AppPath = appPath,
-                FilePath = filePath,
-                NameEquals = nameEquals,
-                Title = title,
-                Icon = icon,
+                RegPath = data.RegPath,
+                AppPath = data.AppPath,
+                FilePath = data.FilePath,
+                NameEquals = data.NameEquals,
+                Title = data.Title,
+                Icon = data.Icon,
                 ToggleHandler = OnToggleAsync
             };
-            vm.SetVisibleSilently(Registry.GetValue(appPath, "NoOpenWith", null) == null);
+            vm.SetVisibleSilently(data.IsVisible);
             return vm;
+        }
+
+        public void FocusItem(string key)
+        {
+            if(string.IsNullOrEmpty(key)) return;
+            OpenWithItemViewModel vm = items.FirstOrDefault(i => string.Equals(i.RegPath, key, StringComparison.OrdinalIgnoreCase));
+            if(vm != null) SearchFocusHelper.FocusItem(ItemsHost, vm);
         }
 
         private static async Task OnToggleAsync(OpenWithItemViewModel vm, bool visible)
@@ -252,7 +192,7 @@ namespace ContextMenuManager.UI.Views
                 await AppDialog.ShowErrorAsync(ex);
                 return;
             }
-            items.Add(CreateViewModel(commandPath));
+            items.Add(CreateViewModel(OpenWithService.Read(commandPath)));
         }
     }
 

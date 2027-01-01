@@ -8,4 +8,10 @@ namespace ContextMenuManager.UI.Views
     {
         Task LoadAsync(CancellationToken token);
     }
+
+    /// <summary>支持从全局搜索跳转后定位并高亮指定菜单项的页面</summary>
+    public interface ISearchFocusTarget
+    {
+        void FocusItem(string key);
+    }
 }

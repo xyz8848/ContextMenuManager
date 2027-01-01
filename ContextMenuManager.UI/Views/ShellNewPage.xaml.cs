@@ -20,7 +20,7 @@ using Drawing = System.Drawing;
 namespace ContextMenuManager.UI.Views
 {
     /// <summary>“新建”菜单：管理扩展名的 ShellNew 项、锁定与排序</summary>
-    public partial class ShellNewPage : UserControl, INavPage
+    public partial class ShellNewPage : UserControl, INavPage, ISearchFocusTarget
     {
         private readonly ObservableCollection<ShellNewItemVm> beforeItems = new ObservableCollection<ShellNewItemVm>();
         private readonly ObservableCollection<ShellNewItemVm> afterItems = new ObservableCollection<ShellNewItemVm>();
@@ -46,6 +46,15 @@ namespace ContextMenuManager.UI.Views
             ShellNewLoadResult result = await Task.Run(ShellNewService.Load, token);
             token.ThrowIfCancellationRequested();
             ApplyResult(result);
+        }
+
+        public void FocusItem(string key)
+        {
+            if(string.IsNullOrEmpty(key)) return;
+            ShellNewItemVm vm = beforeItems.Concat(afterItems)
+                .FirstOrDefault(i => string.Equals(i.Data.Extension, key, StringComparison.OrdinalIgnoreCase));
+            if(vm == null) return;
+            SearchFocusHelper.FocusItem(beforeItems.Contains(vm) ? BeforeHost : AfterHost, vm);
         }
 
         private void ApplyResult(ShellNewLoadResult result)

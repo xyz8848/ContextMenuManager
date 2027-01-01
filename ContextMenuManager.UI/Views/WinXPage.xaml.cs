@@ -7,6 +7,7 @@ using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.IO;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
@@ -17,7 +18,7 @@ using System.Windows.Media;
 namespace ContextMenuManager.UI.Views
 {
     /// <summary>Win+X 菜单：分组的快捷方式管理（含排序、分组切换等）</summary>
-    public partial class WinXPage : UserControl, INavPage
+    public partial class WinXPage : UserControl, INavPage, ISearchFocusTarget
     {
         private readonly ObservableCollection<WinXGroupVm> groups = new ObservableCollection<WinXGroupVm>();
 
@@ -35,6 +36,16 @@ namespace ContextMenuManager.UI.Views
             WinXLoadResult result = await Task.Run(WinXService.Load, token);
             token.ThrowIfCancellationRequested();
             Apply(result);
+        }
+
+        public void FocusItem(string key)
+        {
+            if(string.IsNullOrEmpty(key)) return;
+            WinXItemVm vm = groups.SelectMany(g => g.Children)
+                .FirstOrDefault(i => string.Equals(i.FilePath, key, StringComparison.OrdinalIgnoreCase));
+            if(vm == null) return;
+            vm.Group.IsExpanded = true;
+            SearchFocusHelper.FocusNested(this, vm);
         }
 
         private void Apply(WinXLoadResult result)

@@ -237,6 +237,13 @@
       "Win11ClassicMenu": "Windows 11 默认使用精简的新式右键菜单，\r\n勾选后将恢复为功能完整的经典右键菜单，\r\n重启资源管理器后生效，仅对当前用户有效",
       "Win11NewMenuItem": "取消勾选后该项将从 Win11 新菜单中隐藏，\r\n重新勾选即可恢复，重启资源管理器后生效"
     },
+    "Search": {
+      "Placeholder": "搜索任意右键菜单项",
+      "Loading": "正在加载菜单项…",
+      "NoResults": "未找到匹配的右键菜单项",
+      "ResultCount": "找到 %s 项",
+      "Clear": "清除"
+    },
     "Other": {
       "CustomFolder": "自定义文件夹(&F)...",
       "BuildSendtoMenu": "快速构建发送到子菜单",

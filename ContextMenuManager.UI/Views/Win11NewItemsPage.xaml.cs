@@ -3,6 +3,7 @@ using ContextMenuManager.UI.Services;
 using System;
 using System.Collections.Generic;
 using System.ComponentModel;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
@@ -11,7 +12,7 @@ using Wpf.Ui.Controls;
 
 namespace ContextMenuManager.UI.Views
 {
-    public partial class Win11NewItemsPage : UserControl, INavPage
+    public partial class Win11NewItemsPage : UserControl, INavPage, ISearchFocusTarget
     {
         public Win11NewItemsPage()
         {
@@ -40,6 +41,14 @@ namespace ContextMenuManager.UI.Views
             token.ThrowIfCancellationRequested();
             ItemsHost.ItemsSource = list;
             EmptyText.Visibility = list.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+        }
+
+        public void FocusItem(string key)
+        {
+            if(string.IsNullOrEmpty(key)) return;
+            Win11ItemViewModel vm = ItemsHost.Items.OfType<Win11ItemViewModel>()
+                .FirstOrDefault(i => string.Equals(i.Clsid, key, StringComparison.OrdinalIgnoreCase));
+            if(vm != null) SearchFocusHelper.FocusItem(ItemsHost, vm);
         }
 
         private void OnToggle(Win11ItemViewModel vm, bool allowed)

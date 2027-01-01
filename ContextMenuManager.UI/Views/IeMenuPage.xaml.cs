@@ -8,6 +8,7 @@ using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.IO;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
@@ -18,7 +19,7 @@ using System.Windows.Media;
 namespace ContextMenuManager.UI.Views
 {
     /// <summary>IE 浏览器右键菜单扩展项（MenuExt）</summary>
-    public partial class IeMenuPage : UserControl, INavPage
+    public partial class IeMenuPage : UserControl, INavPage, ISearchFocusTarget
     {
         private readonly ObservableCollection<IeMenuItemVm> items = new ObservableCollection<IeMenuItemVm>();
 
@@ -35,6 +36,13 @@ namespace ContextMenuManager.UI.Views
             List<IeMenuItemData> list = await Task.Run(IeMenuService.Load, token);
             token.ThrowIfCancellationRequested();
             Apply(list);
+        }
+
+        public void FocusItem(string key)
+        {
+            if(string.IsNullOrEmpty(key)) return;
+            IeMenuItemVm vm = items.FirstOrDefault(i => string.Equals(i.RegPath, key, StringComparison.OrdinalIgnoreCase));
+            if(vm != null) SearchFocusHelper.FocusItem(ItemsHost, vm);
         }
 
         private void Apply(List<IeMenuItemData> list)

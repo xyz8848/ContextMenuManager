@@ -10,6 +10,7 @@ using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Diagnostics;
 using System.IO;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
@@ -21,7 +22,7 @@ using Drawing = System.Drawing;
 namespace ContextMenuManager.UI.Views
 {
     /// <summary>经典右键菜单页面（Shell / ShellEx / UWP 模块 / 拖拽 / 自选路径 / 菜单分析等场景共用）</summary>
-    public partial class ShellMenuPage : UserControl, INavPage
+    public partial class ShellMenuPage : UserControl, INavPage, ISearchFocusTarget
     {
         private readonly ShellScene scene;
         private readonly ObservableCollection<object> rows = new ObservableCollection<object>();
@@ -57,6 +58,14 @@ namespace ContextMenuManager.UI.Views
         public async Task LoadAsync(CancellationToken token)
         {
             await RefreshAsync(token);
+        }
+
+        public void FocusItem(string key)
+        {
+            if(string.IsNullOrEmpty(key)) return;
+            object vm = rows.FirstOrDefault(r => r is ShellEntryVm item
+                && string.Equals(GlobalSearchService.GetShellFocusKey(item.Entry), key, StringComparison.OrdinalIgnoreCase));
+            if(vm != null) SearchFocusHelper.FocusItem(RowsHost, vm);
         }
 
         private async Task RefreshAsync(CancellationToken token)

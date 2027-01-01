@@ -308,6 +308,16 @@ namespace ContextMenuManager.Methods
             public static string Win11NewMenuItem { get; set; }
         }
 
+        /// <summary>全局搜索</summary>
+        public static class Search
+        {
+            public static string Placeholder { get; set; }
+            public static string Loading { get; set; }
+            public static string NoResults { get; set; }
+            public static string ResultCount { get; set; }
+            public static string Clear { get; set; }
+        }
+
         /// <summary>其他文本</summary>
         public static class Other
         {
