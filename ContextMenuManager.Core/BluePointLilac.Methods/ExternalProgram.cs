@@ -194,13 +194,11 @@ namespace BluePointLilac.Methods
             Process.Start(new ProcessStartInfo("explorer.exe"));
         }
 
-        /// <summary>调用默认浏览器打开指定网址</summary>
-        /// <param name="url">网址</param>
+        /// <summary>调用默认浏览器打开指定网址（原样传递完整URL，不再二次转义）</summary>
+        /// <param name="url">已编码的完整网址</param>
         public static void OpenWebUrl(string url)
         {
-            if(url == null) return;
-            //替换网址转义符
-            url = url.Replace("%", "%25").Replace("#", "%23").Replace("&", "%26").Replace("+", "%2B");
+            if(string.IsNullOrWhiteSpace(url)) return;
             using(Process process = new Process())
             {
                 //.NET Core及更高版本中UseShellExecute默认为false，无法直接打开网址，需由ShellExecute调用默认浏览器
@@ -212,6 +210,23 @@ namespace BluePointLilac.Methods
                 };
                 process.Start();
             }
+        }
+
+        /// <summary>将搜索词转义后套入搜索引擎模板并打开</summary>
+        /// <param name="urlTemplate">包含%s占位符的搜索网址模板</param>
+        /// <param name="searchText">原始搜索词</param>
+        public static void OpenSearchUrl(string urlTemplate, string searchText)
+        {
+            string url = BuildSearchUrl(urlTemplate, searchText);
+            if(url == null) return;
+            OpenWebUrl(url);
+        }
+
+        /// <summary>构造搜索网址：只对搜索词做URL转义，模板中已有的参数保持原样</summary>
+        public static string BuildSearchUrl(string urlTemplate, string searchText)
+        {
+            if(string.IsNullOrWhiteSpace(urlTemplate)) return null;
+            return urlTemplate.Replace("%s", Uri.EscapeDataString(searchText ?? string.Empty));
         }
 
         /// <summary>导出指定注册表项的.reg文件</summary>

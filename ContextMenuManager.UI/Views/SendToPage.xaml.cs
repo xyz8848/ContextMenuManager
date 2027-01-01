@@ -1,4 +1,4 @@
-using BluePointLilac.Methods;
+﻿using BluePointLilac.Methods;
 using ContextMenuManager.Methods;
 using ContextMenuManager.UI.Dialogs;
 using ContextMenuManager.UI.Services;
@@ -253,8 +253,7 @@ namespace ContextMenuManager.UI.Views
 
         private static void OpenWebSearch(string text)
         {
-            string url = AppConfig.EngineUrl.Replace("%s", text ?? string.Empty);
-            ExternalProgram.OpenWebUrl(url);
+            ExternalProgram.OpenSearchUrl(AppConfig.EngineUrl, text);
         }
 
         // ===== 右键操作 =====

@@ -102,6 +102,16 @@ namespace ContextMenuManager.Tests
         }
 
         [Fact]
+        public void BuildSearchUrl_Escapes_Only_The_Search_Text()
+        {
+            string url = ExternalProgram.BuildSearchUrl(
+                "https://www.bing.com/search?q=%s&form=QBLH", "a&b #c+d 中文");
+            Assert.Equal("https://www.bing.com/search?q=a%26b%20%23c%2Bd%20%E4%B8%AD%E6%96%87&form=QBLH", url);
+            Assert.Null(ExternalProgram.BuildSearchUrl(null, "x"));
+            Assert.Equal("https://example.com/?q=", ExternalProgram.BuildSearchUrl("https://example.com/?q=%s", null));
+        }
+
+        [Fact]
         public void WinOsVersion_Constants_Are_Ordered_And_IsWindows11_Matches_Current()
         {
             Assert.Equal(Environment.OSVersion.Version, WinOsVersion.Current);

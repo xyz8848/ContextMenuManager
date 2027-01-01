@@ -1,4 +1,4 @@
-using BluePointLilac.Methods;
+﻿using BluePointLilac.Methods;
 using ContextMenuManager.Methods;
 using ContextMenuManager.UI.Services;
 using Microsoft.Win32;
@@ -266,8 +266,7 @@ namespace ContextMenuManager.UI.Views
 
         private static void OpenWebSearch(string text)
         {
-            string url = AppConfig.EngineUrl.Replace("%s", text ?? string.Empty);
-            ExternalProgram.OpenWebUrl(url);
+            ExternalProgram.OpenSearchUrl(AppConfig.EngineUrl, text);
         }
 
         private static bool RegKeyExists(string regPath)
