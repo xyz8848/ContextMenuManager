@@ -1,6 +1,7 @@
 using System;
 using System.Globalization;
 using System.IO;
+using System.Text;
 using Microsoft.Win32;
 using System.Xml;
 using ContextMenuManager.Methods;
@@ -87,6 +88,45 @@ namespace ContextMenuManager.Tests
             Assert.True(XmlDicHelper.JudgeCulture(Parse($"<Item><Culture>{culture}</Culture></Item>")));
             Assert.True(XmlDicHelper.JudgeCulture(Parse("<Item><AnyOther/></Item>")));
             Assert.False(XmlDicHelper.JudgeCulture(Parse("<Item><Culture>zz-ZZ</Culture></Item>")));
+        }
+
+        [Fact]
+        public void ReloadDics_Loads_Web_And_User_Dictionaries()
+        {
+            const string userRegPath = @"HKEY_CURRENT_USER\Software\CMMTests\EnhanceUser";
+            Guid userGuid = new Guid("B7E3C1A0-1234-4ABC-9DEF-001122334455");
+            try
+            {
+                File.WriteAllText(AppConfig.UserEnhanceMenusDic,
+                    $"<Data><Group><RegPath>{userRegPath}</RegPath></Group>" +
+                    "<Group><RegPath>HKEY_CLASSES_ROOT\\*</RegPath></Group></Data>", Encoding.Unicode);
+                File.WriteAllText(AppConfig.UserDetailedEditDic,
+                    $"<Data><Group><Guid>{userGuid:B}</Guid></Group></Data>", Encoding.Unicode);
+                File.WriteAllText(AppConfig.UserUwpModeItemsDic, "<Data></Data>", Encoding.Unicode);
+
+                XmlDicHelper.ReloadDics();
+
+                Assert.Equal(2, XmlDicHelper.EnhanceMenusDic.Count);
+                Assert.NotNull(XmlDicHelper.EnhanceMenusDic[0]);
+                Assert.NotNull(XmlDicHelper.EnhanceMenusDic[1]);
+                Assert.NotNull(XmlDicHelper.DetailedEditDic[0]);
+                Assert.NotNull(XmlDicHelper.DetailedEditDic[1]);
+                Assert.NotNull(XmlDicHelper.UwpModeItemsDic[0]);
+                Assert.NotNull(XmlDicHelper.UwpModeItemsDic[1]);
+
+                //用户字典独有的路径标记为 isUser=true；与内置字典重复的路径保持内置(false)
+                Assert.True(XmlDicHelper.EnhanceMenuPathDic[userRegPath]);
+                Assert.False(XmlDicHelper.EnhanceMenuPathDic[@"HKEY_CLASSES_ROOT\*"]);
+                Assert.True(XmlDicHelper.DetailedEditGuidDic[userGuid]);
+                Assert.False(XmlDicHelper.DetailedEditGuidDic[new Guid("20D04FE0-3AEA-1069-A2D8-08002B30309D")]);
+            }
+            finally
+            {
+                File.Delete(AppConfig.UserEnhanceMenusDic);
+                File.Delete(AppConfig.UserDetailedEditDic);
+                File.Delete(AppConfig.UserUwpModeItemsDic);
+                XmlDicHelper.ReloadDics();
+            }
         }
     }
 }

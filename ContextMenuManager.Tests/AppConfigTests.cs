@@ -1,5 +1,8 @@
 using ContextMenuManager.Methods;
+using System;
+using System.Drawing;
 using System.IO;
+using System.Text;
 using Xunit;
 
 namespace ContextMenuManager.Tests
@@ -57,6 +60,81 @@ namespace ContextMenuManager.Tests
         {
             Assert.True(AppConfig.EmbeddedLanguages.TryGetValue("zh-CN", out string json));
             Assert.Contains("Windows右键管理", json);
+        }
+
+        [Fact]
+        public void EngineUrlsDic_Provides_Search_Placeholder()
+        {
+            Assert.Equal(7, AppConfig.EngineUrlsDic.Count);
+            foreach(string url in AppConfig.EngineUrlsDic.Values)
+            {
+                Assert.Contains("%s", url);
+            }
+            Assert.Equal("https://www.bing.com/search?q=%s", AppConfig.EngineUrlsDic["Bing"]);
+        }
+
+        [Fact]
+        public void General_And_Window_Settings_RoundTrip()
+        {
+            string original = File.Exists(AppConfig.ConfigIni) ? File.ReadAllText(AppConfig.ConfigIni) : null;
+            try
+            {
+                File.WriteAllText(AppConfig.ConfigIni, "[General]\r\n", Encoding.Unicode);
+                AppConfig.ReloadConfig();
+                Assert.True(AppConfig.AutoBackup);
+                Assert.True(AppConfig.ProtectOpenItem);
+                Assert.True(AppConfig.HideSysStoreItems);
+                Assert.False(AppConfig.ShowFilePath);
+                Assert.False(AppConfig.WinXSortable);
+                Assert.False(AppConfig.OpenMoreRegedit);
+                Assert.False(AppConfig.OpenMoreExplorer);
+                Assert.False(AppConfig.HideDisabledItems);
+                Assert.False(AppConfig.TopMost);
+                Assert.Equal(AppConfig.EngineUrlsDic["Bing"], AppConfig.EngineUrl);
+                Assert.Equal(DateTime.MinValue, AppConfig.LastCheckUpdateTime);
+                Assert.Equal(Size.Empty, AppConfig.MainFormSize);
+                Assert.Equal(1, AppConfig.UpdateFrequency);
+
+                AppConfig.AutoBackup = false;
+                AppConfig.ProtectOpenItem = false;
+                AppConfig.HideSysStoreItems = false;
+                AppConfig.ShowFilePath = true;
+                AppConfig.WinXSortable = true;
+                AppConfig.OpenMoreRegedit = true;
+                AppConfig.OpenMoreExplorer = true;
+                AppConfig.HideDisabledItems = true;
+                AppConfig.TopMost = true;
+                AppConfig.EngineUrl = "https://example.com/?q=%s";
+                DateTime time = new DateTime(2026, 5, 1, 12, 30, 0, DateTimeKind.Utc);
+                AppConfig.LastCheckUpdateTime = time;
+                AppConfig.MainFormSize = new Size(1234, 678);
+                AppConfig.UpdateFrequency = 30;
+
+                Assert.False(AppConfig.AutoBackup);
+                Assert.False(AppConfig.ProtectOpenItem);
+                Assert.False(AppConfig.HideSysStoreItems);
+                Assert.True(AppConfig.ShowFilePath);
+                Assert.True(AppConfig.WinXSortable);
+                Assert.True(AppConfig.OpenMoreRegedit);
+                Assert.True(AppConfig.OpenMoreExplorer);
+                Assert.True(AppConfig.HideDisabledItems);
+                Assert.True(AppConfig.TopMost);
+                Assert.Equal("https://example.com/?q=%s", AppConfig.EngineUrl);
+                Assert.Equal(time, AppConfig.LastCheckUpdateTime);
+                Assert.Equal(new Size(1234, 678), AppConfig.MainFormSize);
+                Assert.Equal(30, AppConfig.UpdateFrequency);
+
+                //非法更新频率回退默认值
+                File.WriteAllText(AppConfig.ConfigIni, "[General]\r\nUpdateFrequency=999\r\n", Encoding.Unicode);
+                AppConfig.ReloadConfig();
+                Assert.Equal(1, AppConfig.UpdateFrequency);
+            }
+            finally
+            {
+                if(original == null) File.Delete(AppConfig.ConfigIni);
+                else File.WriteAllText(AppConfig.ConfigIni, original);
+                AppConfig.ReloadConfig();
+            }
         }
 
         /// <summary>四个语言加载场景有共享静态状态，合并为一个顺序测试避免类内并行竞态</summary>

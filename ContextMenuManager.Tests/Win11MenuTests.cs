@@ -1,5 +1,6 @@
 using Microsoft.Win32;
 using System;
+using System.Linq;
 using ContextMenuManager.Methods;
 using Xunit;
 
@@ -79,6 +80,67 @@ namespace ContextMenuManager.Tests
         private static string Win11NewMenuItem_Resolve(string value, string fallback)
         {
             return Win11NewMenuItem.ResolveName(value, fallback);
+        }
+
+        [Fact]
+        public void IsSupported_Matches_OsVersion()
+        {
+            Assert.Equal(BluePointLilac.Methods.WinOsVersion.IsWindows11, Win11Menu.IsSupported);
+        }
+
+        [Fact]
+        public void SetNewMenuItemBlocked_Null_Description_And_CaseInsensitive_Query()
+        {
+            Win11Menu.BlockedPathOverride = TestBlockedPath;
+            string clsid = Guid.NewGuid().ToString("B").ToUpperInvariant();
+            try
+            {
+                Win11Menu.SetNewMenuItemBlocked(clsid, true, null);
+                using(RegistryKey key = Registry.CurrentUser.OpenSubKey(TestBlockedPath))
+                {
+                    Assert.Equal(string.Empty, key?.GetValue(clsid) as string);
+                }
+                Assert.True(Win11Menu.IsNewMenuItemBlocked(clsid.ToLowerInvariant()));
+
+                Win11Menu.SetNewMenuItemBlocked(clsid.ToLowerInvariant(), false, null);
+                Assert.False(Win11Menu.IsNewMenuItemBlocked(clsid));
+            }
+            finally
+            {
+                Registry.CurrentUser.DeleteSubKeyTree(TestBlockedPath, false);
+            }
+        }
+
+        [Fact]
+        public void GetNewMenuItems_Returns_Sorted_Items_And_Marks_Duplicate_Labels()
+        {
+            var items = Win11Menu.GetNewMenuItems();
+            //重名项会在 Label 末尾追加 [CLSID前8位]，还原排序/分组使用的原始名称
+            string BaseLabel(Win11NewMenuItem item)
+            {
+                string suffix = $" [{item.Clsid.Substring(1, 8)}]";
+                return item.ShowClsid && item.Label.EndsWith(suffix, StringComparison.Ordinal)
+                    ? item.Label.Substring(0, item.Label.Length - suffix.Length)
+                    : item.Label;
+            }
+
+            string previous = null;
+            foreach(Win11NewMenuItem item in items)
+            {
+                string label = BaseLabel(item);
+                if(previous != null)
+                {
+                    Assert.True(string.Compare(previous, label, StringComparison.CurrentCultureIgnoreCase) <= 0);
+                }
+                previous = label;
+            }
+            foreach(var group in items.GroupBy(BaseLabel, StringComparer.CurrentCultureIgnoreCase))
+            {
+                foreach(Win11NewMenuItem item in group)
+                {
+                    Assert.Equal(group.Count() > 1, item.ShowClsid);
+                }
+            }
         }
 
         [Fact]

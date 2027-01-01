@@ -48,5 +48,40 @@ namespace ContextMenuManager.Tests
             File.WriteAllText(path, template);
             Assert.Equal("en-US", LanguageFile.LoadFile(path).Language);
         }
+
+        [Theory]
+        [InlineData("{")]
+        [InlineData("null")]
+        [InlineData("{}")]
+        [InlineData("{\"language\":\"xx-XX\"}")]
+        [InlineData("{\"language\":\"xx-XX\",\"name\":\"Test\"}")]
+        public void Parse_Rejects_Invalid_Json_Or_Missing_Required_Fields(string json)
+        {
+            Assert.Throws<InvalidDataException>(() => LanguageFile.Parse(json, "invalid.json"));
+        }
+
+        [Fact]
+        public void Parse_Allows_Comments_Trailing_Commas_And_CaseInsensitive_Lookup()
+        {
+            const string json =
+                "{\r\n" +
+                "  // 语言元数据\r\n" +
+                "  \"language\": \"xx-XX\",\r\n" +
+                "  \"name\": \"Test\",\r\n" +
+                "  \"strings\": { \"General\": { \"AppName\": \"Custom\", }, },\r\n" +
+                "}";
+            LanguageFile file = LanguageFile.Parse(json, "xx-XX.json");
+            Assert.Equal("xx-XX", file.Language);
+            Assert.Equal("Custom", file.GetString("general", "appname"));
+            Assert.Null(file.GetString("Missing", "AppName"));
+            Assert.Null(file.GetString("General", "Missing"));
+        }
+
+        [Fact]
+        public void LoadFile_Throws_FileNotFound_When_Missing()
+        {
+            Assert.Throws<FileNotFoundException>(
+                () => LanguageFile.LoadFile(Path.Combine(tempDir, "missing.json")));
+        }
     }
 }
