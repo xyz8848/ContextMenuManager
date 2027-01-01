@@ -83,6 +83,22 @@ namespace ContextMenuManager.Tests
             Assert.Equal(bom, ReadFirstBytes(path, 3));
         }
 
+        [Fact]
+        public void Section_Match_Is_Exact_And_Writes_Leave_No_Temp_Files()
+        {
+            string path = Path.Combine(tempDir, "sections.ini");
+            File.WriteAllText(path, "[GeneralSettings]\r\nKey=Old\r\n", Encoding.Unicode);
+            IniWriter writer = new IniWriter(path);
+
+            Assert.Equal(string.Empty, writer.GetValue("General", "Key"));
+            writer.SetValue("General", "Key", "New");
+
+            IniReader reader = new IniReader(path);
+            Assert.Equal("Old", reader.GetValue("GeneralSettings", "Key"));
+            Assert.Equal("New", reader.GetValue("General", "Key"));
+            Assert.Empty(Directory.GetFiles(tempDir, "*.tmp"));
+        }
+
         private static byte[] Concat(byte[] a, byte[] b)
         {
             byte[] result = new byte[a.Length + b.Length];

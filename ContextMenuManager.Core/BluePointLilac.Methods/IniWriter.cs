@@ -43,7 +43,8 @@ namespace BluePointLilac.Methods
             int nextSectionRow = -1;//下一个section的行数
             for(int i = 0; i < lines.Count; i++)
             {
-                if(lines[i].StartsWith(sectionLine, StringComparison.OrdinalIgnoreCase))
+                //整行精确匹配section，避免把[General]误当成[GeneralSettings]
+                if(lines[i].Equals(sectionLine, StringComparison.OrdinalIgnoreCase))
                 {
                     sectionRow = i; break;//得到目标section所在行
                 }
@@ -80,6 +81,7 @@ namespace BluePointLilac.Methods
 
             if(isGetValue) return;
 
+            bool changed = false;
             if(sectionRow == -1)
             {
                 if(key != null && value != null)
@@ -88,6 +90,7 @@ namespace BluePointLilac.Methods
                     //目标section不存在则添加到最后
                     lines.Add(sectionLine);
                     lines.Add(keyLine);
+                    changed = true;
                 }
             }
             else
@@ -108,6 +111,7 @@ namespace BluePointLilac.Methods
                             //不存在下一个section则添加到最后
                             lines.Add(keyLine);
                         }
+                        changed = true;
                     }
                     else
                     {
@@ -116,6 +120,7 @@ namespace BluePointLilac.Methods
                         if(nextSectionRow == -1) count = lines.Count - sectionRow;
                         else count = nextSectionRow - sectionRow;
                         lines.RemoveRange(sectionRow, count);
+                        changed = true;
                     }
                 }
                 else
@@ -124,26 +129,67 @@ namespace BluePointLilac.Methods
                     {
                         //目标section和目标key都存在
                         lines[keyRow] = keyLine;
+                        changed = true;
                     }
                     else
                     {
                         //赋值为null则删除key
                         lines.RemoveAt(keyRow);
+                        changed = true;
                     }
                 }
             }
 
-            Directory.CreateDirectory(Path.GetDirectoryName(FilePath));
+            //没有任何变化时不重写文件，减少无谓的磁盘写入
+            if(!changed) return;
+
+            string dirPath = Path.GetDirectoryName(FilePath);
+            if(!string.IsNullOrEmpty(dirPath)) Directory.CreateDirectory(dirPath);
             FileAttributes attributes = FileAttributes.Normal;
             Encoding encoding = Encoding.Unicode;
-            if(File.Exists(FilePath))
+            bool exists = File.Exists(FilePath);
+            if(exists)
             {
                 encoding = EncodingType.GetType(FilePath);
                 attributes = File.GetAttributes(FilePath);
-                File.SetAttributes(FilePath, FileAttributes.Normal);
             }
-            File.WriteAllLines(FilePath, lines.ToArray(), encoding);
-            File.SetAttributes(FilePath, attributes);
+            //先写入同目录临时文件再整体替换，避免并发或中断时留下半截文件
+            string tempPath = Path.Combine(string.IsNullOrEmpty(dirPath) ? "." : dirPath,
+                $"{Path.GetFileName(FilePath)}.{Guid.NewGuid():N}.tmp");
+            try
+            {
+                File.WriteAllLines(tempPath, lines.ToArray(), encoding);
+                if(exists)
+                {
+                    File.SetAttributes(FilePath, FileAttributes.Normal);
+                    File.Move(tempPath, FilePath, true);
+                    File.SetAttributes(FilePath, attributes);
+                }
+                else
+                {
+                    File.Move(tempPath, FilePath);
+                }
+            }
+            catch
+            {
+                if(exists && File.Exists(FilePath))
+                {
+                    try { File.SetAttributes(FilePath, attributes); } catch { }
+                }
+                throw;
+            }
+            finally
+            {
+                if(File.Exists(tempPath))
+                {
+                    try
+                    {
+                        File.SetAttributes(tempPath, FileAttributes.Normal);
+                        File.Delete(tempPath);
+                    }
+                    catch { }
+                }
+            }
 
             if(DeleteFileWhenEmpty && lines.TrueForAll(line => line.IsNullOrWhiteSpace()))
             {

@@ -62,32 +62,40 @@ namespace ContextMenuManager.Methods
 
         private static readonly IniReader ConfigReader = new IniReader(ConfigIni);
         private static readonly IniWriter ConfigWriter = new IniWriter(ConfigIni);
+        /// <summary>串行化配置读写，避免后台更新检查与设置页同时改写Config.ini时丢更新</summary>
+        private static readonly object ConfigLock = new object();
 
         private static string GetGeneralValue(string key)
         {
-            return ConfigReader.GetValue("General", key);
+            lock(ConfigLock) return ConfigReader.GetValue("General", key);
         }
 
         private static void SetGeneralValue(string key, object value)
         {
-            ConfigWriter.SetValue("General", key, value);
-            ReloadConfig();
+            lock(ConfigLock)
+            {
+                ConfigWriter.SetValue("General", key, value);
+                ReloadConfig();
+            }
         }
 
         private static string GetWindowValue(string key)
         {
-            return ConfigReader.GetValue("Window", key);
+            lock(ConfigLock) return ConfigReader.GetValue("Window", key);
         }
 
         private static void SetWindowValue(string key, object value)
         {
-            ConfigWriter.SetValue("Window", key, value);
-            ReloadConfig();
+            lock(ConfigLock)
+            {
+                ConfigWriter.SetValue("Window", key, value);
+                ReloadConfig();
+            }
         }
 
         public static void ReloadConfig()
         {
-            ConfigReader.LoadFile(ConfigIni);
+            lock(ConfigLock) ConfigReader.LoadFile(ConfigIni);
         }
 
         private static readonly List<string> CreatedDirs = new List<string>();
