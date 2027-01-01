@@ -57,7 +57,7 @@ jobs:
         run: dotnet build ContextMenuManager.sln -c Release --no-restore
 
       - name: Test
-        run: dotnet test --solution ContextMenuManager.sln -c Release
+        run: dotnet test --solution ContextMenuManager.sln -c Release --no-build --no-restore
 
   publish:
     name: Publish (${{ matrix.rid }})
