@@ -262,10 +262,9 @@ namespace ContextMenuManager.UI.Services
                 {
                     if(key == null) return false;
                     RegistrySecurity security = key.GetAccessControl();
-                    foreach(RegistryAccessRule rule in security.GetAccessRules(true, true, typeof(NTAccount)))
+                    foreach(RegistryAccessRule rule in security.GetAccessRules(true, true, typeof(SecurityIdentifier)))
                     {
-                        if(rule.AccessControlType.ToString().Equals("Deny", StringComparison.OrdinalIgnoreCase)
-                            && rule.IdentityReference.ToString().Equals("Everyone", StringComparison.OrdinalIgnoreCase))
+                        if(rule.AccessControlType == AccessControlType.Deny && IsEveryone(rule))
                         {
                             return true;
                         }
@@ -276,61 +275,59 @@ namespace ContextMenuManager.UI.Services
             return false;
         }
 
+        /// <summary>通过SID判断是否为Everyone，避免依赖本地化后的账户名</summary>
+        private static bool IsEveryone(RegistryAccessRule rule)
+        {
+            return rule.IdentityReference is SecurityIdentifier sid
+                && sid.IsWellKnown(WellKnownSidType.WorldSid);
+        }
+
         private static void Lock()
         {
-            try
+            using(RegistryKey exist = RegistryEx.GetRegistryKey(ShellNewPath, true, true)) { }
+            using(RegistryKey key = RegistryEx.GetRegistryKey(ShellNewPath,
+                RegistryKeyPermissionCheck.ReadWriteSubTree, RegistryRights.ReadPermissions | RegistryRights.ChangePermissions))
             {
-                using(RegistryKey exist = RegistryEx.GetRegistryKey(ShellNewPath, true, true)) { }
-                using(RegistryKey key = RegistryEx.GetRegistryKey(ShellNewPath,
-                    RegistryKeyPermissionCheck.ReadWriteSubTree, RegistryRights.ChangePermissions))
-                {
-                    if(key == null) return;
-                    RegistrySecurity security = new RegistrySecurity();
-                    RegistryAccessRule rule = new RegistryAccessRule("Everyone",
-                        RegistryRights.Delete | RegistryRights.WriteKey, AccessControlType.Deny);
-                    security.AddAccessRule(rule);
-                    key.SetAccessControl(security);
-                }
+                if(key == null) throw new InvalidOperationException("Cannot open the ShellNew registry key.");
+                //在现有DACL上追加Deny规则，保留该键原有的显式ACE
+                RegistrySecurity security = key.GetAccessControl();
+                RegistryAccessRule rule = new RegistryAccessRule(
+                    new SecurityIdentifier(WellKnownSidType.WorldSid, null),
+                    RegistryRights.Delete | RegistryRights.WriteKey, AccessControlType.Deny);
+                security.AddAccessRule(rule);
+                key.SetAccessControl(security);
             }
-            catch { }
         }
 
         private static void UnLock()
         {
-            try
+            using(RegistryKey key = RegistryEx.GetRegistryKey(ShellNewPath,
+                RegistryKeyPermissionCheck.ReadWriteSubTree, RegistryRights.ReadPermissions | RegistryRights.ChangePermissions))
             {
-                using(RegistryKey key = RegistryEx.GetRegistryKey(ShellNewPath,
-                    RegistryKeyPermissionCheck.ReadWriteSubTree, RegistryRights.ChangePermissions))
+                if(key == null) return;
+                RegistrySecurity security = key.GetAccessControl();
+                List<RegistryAccessRule> denyRules = new List<RegistryAccessRule>();
+                foreach(RegistryAccessRule rule in security.GetAccessRules(true, true, typeof(SecurityIdentifier)))
                 {
-                    if(key == null) return;
-                    RegistrySecurity security = key.GetAccessControl();
-                    List<RegistryAccessRule> denyRules = new List<RegistryAccessRule>();
-                    foreach(RegistryAccessRule rule in security.GetAccessRules(true, true, typeof(NTAccount)))
+                    if(rule.AccessControlType == AccessControlType.Deny && IsEveryone(rule))
                     {
-                        if(rule.AccessControlType.ToString().Equals("Deny", StringComparison.OrdinalIgnoreCase)
-                            && rule.IdentityReference.ToString().Equals("Everyone", StringComparison.OrdinalIgnoreCase))
-                        {
-                            denyRules.Add(rule);
-                        }
+                        denyRules.Add(rule);
                     }
-                    foreach(RegistryAccessRule rule in denyRules) security.RemoveAccessRule(rule);
-                    key.SetAccessControl(security);
                 }
+                if(denyRules.Count == 0) return;
+                foreach(RegistryAccessRule rule in denyRules) security.RemoveAccessRule(rule);
+                key.SetAccessControl(security);
             }
-            catch { }
         }
 
         private static void WriteClasses(IEnumerable<string> extensions)
         {
             string[] classes = extensions.Where(extension => !string.IsNullOrWhiteSpace(extension)).ToArray();
-            try
+            using(RegistryKey key = RegistryEx.GetRegistryKey(ShellNewPath, true, true))
             {
-                using(RegistryKey key = RegistryEx.GetRegistryKey(ShellNewPath, true, true))
-                {
-                    key?.SetValue(ClassesValueName, classes, RegistryValueKind.MultiString);
-                }
+                if(key == null) throw new InvalidOperationException("Cannot create the ShellNew registry key.");
+                key.SetValue(ClassesValueName, classes, RegistryValueKind.MultiString);
             }
-            catch { }
         }
 
         /// <summary>启用/关闭锁定；启用时按当前显示顺序写入 Classes 并锁定注册表权限</summary>
