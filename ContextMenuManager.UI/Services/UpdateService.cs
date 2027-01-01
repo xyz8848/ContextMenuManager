@@ -70,7 +70,6 @@ namespace ContextMenuManager.UI.Services
             if(day == -1) return;//从不自动检查更新
             DateTime time = AppConfig.LastCheckUpdateTime.AddDays(day);
             if(time > DateTime.Today) return;
-            AppConfig.LastCheckUpdateTime = DateTime.Today;
             _ = PeriodicCheckAsync();
         }
 
@@ -80,6 +79,8 @@ namespace ContextMenuManager.UI.Services
             {
                 UpdateCheckResult result = await CheckAsync();
                 if(result?.LatestVersion == null) return;
+                //成功拿到版本信息后才记录检查时间，断网或接口异常时下次启动仍会重试
+                AppConfig.LastCheckUpdateTime = DateTime.Today;
                 if(result.CurrentVersion >= result.LatestVersion) return;
                 Task show = await Application.Current.Dispatcher.InvokeAsync(() => ShowResultAsync(result, false));
                 await show;
@@ -95,11 +96,9 @@ namespace ContextMenuManager.UI.Services
             {
                 result = await CheckAsync();
             }
-            catch(Exception ex)
+            catch(Exception)
             {
-                string msg = AppString.Message.WebDataReadFailed;
-                if(!string.IsNullOrWhiteSpace(ex.Message)) msg += "\n" + ex.Message;
-                msg += "\n" + AppString.Message.OpenWebUrl;
+                string msg = AppString.Message.WebDataReadFailed + "\n" + AppString.Message.OpenWebUrl;
                 if(await AppDialog.ConfirmExAsync(msg, AppString.Dialog.Ok, AppString.Dialog.Cancel))
                 {
                     ExternalProgram.OpenWebUrl(AppConfig.GithubLatest);
