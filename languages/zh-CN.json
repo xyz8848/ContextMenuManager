@@ -209,6 +209,7 @@
       "VersionIsLatest": "当前版本为最新版！",
       "WebDataReadFailed": "网络数据读取失败!",
       "OperationFailed": "操作失败：\r\n%v1",
+      "InvalidLanguageFallback": "语言文件加载失败，已回退到内置语言：\r\n%v1",
       "UpdateDataInvalid": "更新数据格式不正确，无法读取最新版本信息！",
       "OpenWebUrl": "是否打开相关网页?",
       "AuthorityProtection": "此菜单注册表项目可能受安全软件保护，\r\n无法对其进行禁用删除和其他个性化修改。",

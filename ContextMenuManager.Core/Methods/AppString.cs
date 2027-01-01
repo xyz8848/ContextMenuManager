@@ -279,6 +279,7 @@ namespace ContextMenuManager.Methods
             public static string DeleteGroup { get; set; }
             public static string WebDataReadFailed { get; set; }
             public static string OperationFailed { get; set; }
+            public static string InvalidLanguageFallback { get; set; }
             public static string UpdateDataInvalid { get; set; }
             public static string OpenWebUrl { get; set; }
             public static string SelectSubMenuMode { get; set; }

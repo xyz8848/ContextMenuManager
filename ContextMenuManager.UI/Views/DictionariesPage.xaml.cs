@@ -1,7 +1,6 @@
 using BluePointLilac.Methods;
 using ContextMenuManager.Methods;
 using System;
-using System.Globalization;
 using System.IO;
 using System.Text;
 using System.Threading;
@@ -64,6 +63,12 @@ namespace ContextMenuManager.UI.Views
             }
         }
 
+        private static string GetLanguageTemplateFileName()
+        {
+            LanguageFile template = LanguageFile.Parse(GetInitialText(1), "AppLanguageDic.json");
+            return $"{template.Language}.json";
+        }
+
         private void btnOpenDicDir_Click(object sender, RoutedEventArgs e)
         {
             ExternalProgram.OpenDirectory(AppConfig.DicsDir);
@@ -85,8 +90,8 @@ namespace ContextMenuManager.UI.Views
             {
                 case 1:
                     dirPath = AppConfig.LangsDir;
-                    //语言模板按译者当前区域语言命名，如 zh-CN.json；保存后的文件须与JSON内language字段一致
-                    dlg.FileName = $"{CultureInfo.CurrentUICulture.Name}.json";
+                    //模板内容是内置英文语言文件，默认文件名须与其language字段一致，否则启动时按文件名加载会被校验拒绝
+                    dlg.FileName = GetLanguageTemplateFileName();
                     break;
                 case 2:
                     dlg.FileName = AppConfig.GUIDINFOSDICINI;

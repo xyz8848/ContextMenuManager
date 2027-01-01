@@ -2,6 +2,7 @@ using BluePointLilac.Methods;
 using ContextMenuManager.Methods;
 using ContextMenuManager.UI.Services;
 using System;
+using System.IO;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Threading;
@@ -23,9 +24,24 @@ namespace ContextMenuManager.UI
                 Shutdown();
                 return;
             }
+            string languageLoadError = null;
             try
             {
-                AppString.Load(AppConfig.LanguagePath, AppConfig.LanguageJson);
+                try
+                {
+                    AppString.Load(AppConfig.LanguagePath, AppConfig.LanguageJson);
+                }
+                catch(InvalidDataException ex) when(!string.IsNullOrEmpty(AppConfig.LanguagePath))
+                {
+                    //磁盘上的用户语言文件损坏或文件名与language字段不符时不阻断启动，回退到内置语言并提示
+                    string fallbackJson = null;
+                    if(!string.IsNullOrEmpty(AppConfig.Language))
+                    {
+                        AppConfig.EmbeddedLanguages.TryGetValue(AppConfig.Language, out fallbackJson);
+                    }
+                    AppString.Load(null, fallbackJson);
+                    languageLoadError = ex.Message;
+                }
                 XmlDicHelper.ReloadDics();
                 GuidInfo.ReloadDics();
             }
@@ -35,6 +51,12 @@ namespace ContextMenuManager.UI
                     System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Error);
                 Shutdown();
                 return;
+            }
+            if(languageLoadError != null)
+            {
+                System.Windows.MessageBox.Show(
+                    AppString.Message.InvalidLanguageFallback.Replace("%v1", languageLoadError),
+                    AppString.General.AppName, System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Warning);
             }
             ApplicationThemeManager.Apply(ApplicationTheme.Light, WindowBackdropType.Mica, true);
             new MainWindow().Show();

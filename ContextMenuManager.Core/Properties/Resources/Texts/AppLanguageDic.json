@@ -209,6 +209,7 @@
       "VersionIsLatest": "The current version is the latest.",
       "WebDataReadFailed": "Failed to fetch data from the Internet.",
       "OperationFailed": "Operation failed:\r\n%v1",
+      "InvalidLanguageFallback": "Failed to load the language file, fell back to the built-in language:\r\n%v1",
       "UpdateDataInvalid": "The update data is malformed; the latest version could not be read!",
       "OpenWebUrl": "Open the URL?",
       "AuthorityProtection": "This menu registry item may be protected by security software.\r\n It cannot be disabled, deleted, and other personalized modifications.",
