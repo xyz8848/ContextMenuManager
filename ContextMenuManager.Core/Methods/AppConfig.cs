@@ -104,8 +104,15 @@ namespace ContextMenuManager.Methods
         {
             foreach(string dirPath in new[] { AppDataDir, ConfigDir, ProgramsDir, BackupDir, LangsDir, DicsDir, WebDicsDir, UserDicsDir })
             {
-                Directory.CreateDirectory(dirPath);
-                CreatedDirs.Add(dirPath);
+                try
+                {
+                    Directory.CreateDirectory(dirPath);
+                    CreatedDirs.Add(dirPath);
+                }
+                catch
+                {
+                    //配置目录不可创建时仍允许程序启动，具体读写失败由对应功能自行提示
+                }
             }
         }
 
@@ -113,8 +120,16 @@ namespace ContextMenuManager.Methods
         /// <remarks>WinForms的Application.ApplicationExit事件在WPF下不会触发，由UI层退出时调用</remarks>
         public static void CleanupEmptyDirectories()
         {
-            foreach(string dirPath in CreatedDirs)
+            CleanupEmptyDirectories(CreatedDirs);
+        }
+
+        /// <summary>逆序检查创建过的目录，保证先删子目录再删父目录</summary>
+        internal static void CleanupEmptyDirectories(IEnumerable<string> dirPaths)
+        {
+            List<string> paths = dirPaths.ToList();
+            for(int i = paths.Count - 1; i >= 0; i--)
             {
+                string dirPath = paths[i];
                 try
                 {
                     if(Directory.Exists(dirPath) && Directory.GetFileSystemEntries(dirPath).Length == 0)

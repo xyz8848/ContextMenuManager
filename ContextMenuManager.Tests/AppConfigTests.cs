@@ -56,6 +56,23 @@ namespace ContextMenuManager.Tests
         }
 
         [Fact]
+        public void CleanupEmptyDirectories_Removes_Nested_Empty_Directories()
+        {
+            string root = Path.Combine(Path.GetTempPath(), "cmm-tests-cleanup", Guid.NewGuid().ToString("N"));
+            string child = Path.Combine(root, "child");
+            Directory.CreateDirectory(child);
+            try
+            {
+                AppConfig.CleanupEmptyDirectories(new[] { root, child });
+                Assert.False(Directory.Exists(root));
+            }
+            finally
+            {
+                try { Directory.Delete(root, true); } catch { }
+            }
+        }
+
+        [Fact]
         public void EmbeddedLanguages_Contains_ZhCn()
         {
             Assert.True(AppConfig.EmbeddedLanguages.TryGetValue("zh-CN", out string json));
