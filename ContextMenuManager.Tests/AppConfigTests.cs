@@ -32,13 +32,23 @@ namespace ContextMenuManager.Tests
         [Fact]
         public void UpdateFrequency_Defaults_To_Daily()
         {
-            File.WriteAllText(AppConfig.ConfigIni, "[General]\r\n");
-            AppConfig.ReloadConfig();
-            Assert.Equal(1, AppConfig.UpdateFrequency);
-            foreach(int day in new[] { 1, 7, 30, 90, -1 })
+            string original = File.Exists(AppConfig.ConfigIni) ? File.ReadAllText(AppConfig.ConfigIni) : null;
+            try
             {
-                AppConfig.UpdateFrequency = day;
-                Assert.Equal(day, AppConfig.UpdateFrequency);
+                File.WriteAllText(AppConfig.ConfigIni, "[General]\r\n");
+                AppConfig.ReloadConfig();
+                Assert.Equal(1, AppConfig.UpdateFrequency);
+                foreach(int day in new[] { 1, 7, 30, 90, -1 })
+                {
+                    AppConfig.UpdateFrequency = day;
+                    Assert.Equal(day, AppConfig.UpdateFrequency);
+                }
+            }
+            finally
+            {
+                if(original == null) File.Delete(AppConfig.ConfigIni);
+                else File.WriteAllText(AppConfig.ConfigIni, original);
+                AppConfig.ReloadConfig();
             }
         }
 
@@ -54,6 +64,9 @@ namespace ContextMenuManager.Tests
         public void LoadLanguage_Fallback_Chain()
         {
             string langFile = Path.Combine(AppConfig.LangsDir, "zh-CN.json");
+            string original = File.Exists(AppConfig.ConfigIni) ? File.ReadAllText(AppConfig.ConfigIni) : null;
+            //显式建立前置条件，不依赖上次运行的清理
+            File.Delete(langFile);
             try
             {
                 //无磁盘语言文件时回退内嵌资源
@@ -89,6 +102,9 @@ namespace ContextMenuManager.Tests
             finally
             {
                 File.Delete(langFile);
+                if(original == null) File.Delete(AppConfig.ConfigIni);
+                else File.WriteAllText(AppConfig.ConfigIni, original);
+                AppConfig.ReloadConfig();
             }
         }
     }
