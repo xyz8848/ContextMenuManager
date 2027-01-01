@@ -1,4 +1,4 @@
-using BluePointLilac.Methods;
+﻿using BluePointLilac.Methods;
 using ContextMenuManager.Methods;
 using System;
 using System.Collections.Generic;
@@ -34,7 +34,6 @@ namespace ContextMenuManager.UI.Services
     public sealed class WinXLoadResult
     {
         public List<WinXGroupData> Groups { get; set; }
-        public bool Sorted { get; set; }
     }
 
     /// <summary>Win+X 菜单（%LocalAppData%\Microsoft\Windows\WinX 下的分组目录与快捷方式）</summary>
@@ -43,11 +42,11 @@ namespace ContextMenuManager.UI.Services
         public static readonly string WinXPath = Environment.ExpandEnvironmentVariables(@"%LocalAppData%\Microsoft\Windows\WinX");
         public static readonly string DefaultWinXPath = Environment.ExpandEnvironmentVariables(@"%SystemDrive%\Users\Default\AppData\Local\Microsoft\Windows\WinX");
 
+        /// <summary>加载 Win+X 菜单数据；只读取用户目录，不改名也不写任何文件</summary>
         public static WinXLoadResult Load()
         {
             WinXLoadResult result = new WinXLoadResult { Groups = new List<WinXGroupData>() };
             if(!Directory.Exists(WinXPath)) return result;
-            bool sorted = false;
             string[] dirPaths = Directory.GetDirectories(WinXPath);
             Array.Reverse(dirPaths);
             foreach(string dirPath in dirPaths)
@@ -56,17 +55,8 @@ namespace ContextMenuManager.UI.Services
                 ImageSource groupIcon = null;
                 using(Icon icon = ResourceIcon.GetFolderIcon(dirPath)) groupIcon = IconHelper.FromIcon(icon);
                 bool groupVisible = (File.GetAttributes(dirPath) & FileAttributes.Hidden) != FileAttributes.Hidden;
-                string[] lnkPaths;
-                if(AppConfig.WinXSortable)
-                {
-                    lnkPaths = GetSortedPaths(dirPath, out bool flag);
-                    if(flag) sorted = true;
-                }
-                else
-                {
-                    lnkPaths = Directory.GetFiles(dirPath, "*.lnk");
-                    Array.Reverse(lnkPaths);
-                }
+                string[] lnkPaths = Directory.GetFiles(dirPath, "*.lnk");
+                Array.Reverse(lnkPaths);
                 List<WinXItemData> items = new List<WinXItemData>();
                 foreach(string path in lnkPaths)
                 {
@@ -82,7 +72,6 @@ namespace ContextMenuManager.UI.Services
                     Items = items
                 });
             }
-            result.Sorted = sorted;
             return result;
         }
 
@@ -142,46 +131,6 @@ namespace ContextMenuManager.UI.Services
             foreach(DirectoryInfo di in winxDi.GetDirectories()) items.Add(di.Name);
             items.Reverse();
             return items.ToArray();
-        }
-
-        private static string[] GetSortedPaths(string groupPath, out bool sorted)
-        {
-            sorted = false;
-            List<string> sortedPaths = new List<string>();
-            string[] paths = Directory.GetFiles(groupPath, "*.lnk");
-            for(int i = paths.Length - 1; i >= 0; i--)
-            {
-                string srcPath = paths[i];
-                string name = Path.GetFileName(srcPath);
-                int index = name.IndexOf(" - ");
-                if(index >= 2 && int.TryParse(name.Substring(0, index), out int num) && num == i + 1)
-                {
-                    sortedPaths.Add(srcPath);
-                    continue;
-                }
-                if(index >= 0) name = name.Substring(index + 3);
-                string dstPath = $@"{groupPath}\{(i + 1).ToString().PadLeft(2, '0')} - {name}";
-                dstPath = ObjectPath.GetNewPathWithIndex(dstPath, ObjectPath.PathType.File);
-
-                string value;
-                using(ShellLink srcLnk = new ShellLink(srcPath))
-                {
-                    value = srcLnk.Description?.Trim();
-                }
-                if(string.IsNullOrEmpty(value)) value = DesktopIni.GetLocalizedFileNames(srcPath);
-                if(string.IsNullOrEmpty(value)) value = Path.GetFileNameWithoutExtension(name);
-                DesktopIni.DeleteLocalizedFileNames(srcPath);
-                DesktopIni.SetLocalizedFileNames(dstPath, value);
-                File.Move(srcPath, dstPath);
-                using(ShellLink dstLnk = new ShellLink(dstPath))
-                {
-                    dstLnk.Description = value;
-                    dstLnk.Save();
-                }
-                sortedPaths.Add(dstPath);
-                sorted = true;
-            }
-            return sortedPaths.ToArray();
         }
 
         public static string CreateNewGroup()
@@ -289,28 +238,76 @@ namespace ContextMenuManager.UI.Services
             string lnkPath = $@"{dirPath}\{num} - {partName}";
             lnkPath = ObjectPath.GetNewPathWithIndex(lnkPath, ObjectPath.PathType.File);
             string text = DesktopIni.GetLocalizedFileNames(filePath);
+            File.Move(filePath, lnkPath);
             DesktopIni.DeleteLocalizedFileNames(filePath);
             if(!string.IsNullOrEmpty(text)) DesktopIni.SetLocalizedFileNames(lnkPath, text);
-            File.Move(filePath, lnkPath);
             return lnkPath;
         }
 
-        /// <summary>交换两个相邻项的文件名序号（保持其他内容不变），用于 Win+X 排序</summary>
+        private static bool HasSortPrefix(string fileName)
+        {
+            return fileName.Length >= 5
+                && char.IsDigit(fileName[0]) && char.IsDigit(fileName[1])
+                && fileName[2] == ' ' && fileName[3] == '-' && fileName[4] == ' ';
+        }
+
+        /// <summary>交换两个相邻项的位置（保持其他内容不变），用于 Win+X 排序</summary>
         public static void SwapItems(string filePathA, string filePathB, out string newPathA, out string newPathB)
         {
             string fileNameA = Path.GetFileName(filePathA);
             string fileNameB = Path.GetFileName(filePathB);
             string nameA = DesktopIni.GetLocalizedFileNames(filePathA);
             string nameB = DesktopIni.GetLocalizedFileNames(filePathB);
+            string dirPath = Path.GetDirectoryName(filePathA);
+            bool prefixedA = HasSortPrefix(fileNameA);
+            bool prefixedB = HasSortPrefix(fileNameB);
+            if(prefixedA && prefixedB)
+            {
+                //两者都带两位序号时只互换序号，尽量保持文件名其余部分不变
+                string newNameA = $"{fileNameB.Substring(0, 2)}{fileNameA.Substring(2)}";
+                string newNameB = $"{fileNameA.Substring(0, 2)}{fileNameB.Substring(2)}";
+                newPathA = ObjectPath.GetNewPathWithIndex($@"{dirPath}\{newNameA}", ObjectPath.PathType.File);
+                newPathB = ObjectPath.GetNewPathWithIndex($@"{dirPath}\{newNameB}", ObjectPath.PathType.File);
+                File.Move(filePathA, newPathA);
+                try
+                {
+                    File.Move(filePathB, newPathB);
+                }
+                catch
+                {
+                    File.Move(newPathA, filePathA);
+                    throw;
+                }
+            }
+            else
+            {
+                //没有序号前缀时直接互换文件名，先移到临时文件避免重名冲突
+                string tempPath = $@"{dirPath}\{Guid.NewGuid():N}.tmp";
+                File.Move(filePathA, tempPath);
+                try
+                {
+                    File.Move(filePathB, filePathA);
+                    try
+                    {
+                        File.Move(tempPath, filePathB);
+                    }
+                    catch
+                    {
+                        File.Move(filePathA, filePathB);
+                        throw;
+                    }
+                }
+                catch
+                {
+                    if(File.Exists(tempPath) && !File.Exists(filePathA)) File.Move(tempPath, filePathA);
+                    throw;
+                }
+                newPathA = filePathB;
+                newPathB = filePathA;
+            }
+            //文件移动全部成功后再同步desktop.ini，避免中途失败留下错位映射
             DesktopIni.DeleteLocalizedFileNames(filePathA);
             DesktopIni.DeleteLocalizedFileNames(filePathB);
-            string newNameA = $"{fileNameB.Substring(0, 2)}{fileNameA.Substring(2)}";
-            string newNameB = $"{fileNameA.Substring(0, 2)}{fileNameB.Substring(2)}";
-            string dirPath = Path.GetDirectoryName(filePathA);
-            newPathA = ObjectPath.GetNewPathWithIndex($@"{dirPath}\{newNameA}", ObjectPath.PathType.File);
-            newPathB = ObjectPath.GetNewPathWithIndex($@"{dirPath}\{newNameB}", ObjectPath.PathType.File);
-            File.Move(filePathA, newPathA);
-            File.Move(filePathB, newPathB);
             if(!string.IsNullOrEmpty(nameA)) DesktopIni.SetLocalizedFileNames(newPathA, nameA);
             if(!string.IsNullOrEmpty(nameB)) DesktopIni.SetLocalizedFileNames(newPathB, nameB);
         }
@@ -329,6 +326,8 @@ namespace ContextMenuManager.UI.Services
             string groupName = Path.GetFileNameWithoutExtension(groupPath);
             string defaultPath = GetDefaultGroupPath(groupName);
             if(!Directory.Exists(defaultPath)) return;
+            //删除用户目录前先完整备份，避免误操作无法找回
+            AppBackup.BackUpDirectory(groupPath, $"WinX - {groupName}");
             File.SetAttributes(groupPath, FileAttributes.Normal);
             Directory.Delete(groupPath, true);
             Directory.CreateDirectory(groupPath);

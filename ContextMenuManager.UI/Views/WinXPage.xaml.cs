@@ -35,11 +35,6 @@ namespace ContextMenuManager.UI.Views
             WinXLoadResult result = await Task.Run(WinXService.Load, token);
             token.ThrowIfCancellationRequested();
             Apply(result);
-            if(result.Sorted)
-            {
-                ShellRestartService.RequestRestart();
-                await AppDialog.AlertAsync(AppString.Message.WinXSorted);
-            }
         }
 
         private void Apply(WinXLoadResult result)
@@ -66,11 +61,6 @@ namespace ContextMenuManager.UI.Views
             {
                 WinXLoadResult result = await Task.Run(WinXService.Load);
                 Apply(result);
-                if(result.Sorted)
-                {
-                    ShellRestartService.RequestRestart();
-                    await AppDialog.AlertAsync(AppString.Message.WinXSorted);
-                }
             }
             catch(Exception ex)
             {

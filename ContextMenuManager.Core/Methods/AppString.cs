@@ -275,7 +275,6 @@ namespace ContextMenuManager.Methods
             public static string FolderNotExists { get; set; }
             public static string VersionIsLatest { get; set; }
             public static string AuthorityProtection { get; set; }
-            public static string WinXSorted { get; set; }
             public static string RestoreDefault { get; set; }
             public static string DeleteGroup { get; set; }
             public static string WebDataReadFailed { get; set; }

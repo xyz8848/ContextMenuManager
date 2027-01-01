@@ -253,6 +253,8 @@ namespace ContextMenuManager.UI.Services
 
         public static void RestoreDefault()
         {
+            //删除用户目录前先完整备份，避免误操作无法找回
+            AppBackup.BackUpDirectory(SendToPath, "SendTo");
             File.SetAttributes(SendToPath, FileAttributes.Normal);
             if(Directory.Exists(SendToPath)) Directory.Delete(SendToPath, true);
             Directory.CreateDirectory(SendToPath);

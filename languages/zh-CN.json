@@ -214,7 +214,6 @@
       "UpdateDataInvalid": "更新数据格式不正确，无法读取最新版本信息！",
       "OpenWebUrl": "是否打开相关网页?",
       "AuthorityProtection": "此菜单注册表项目可能受安全软件保护，\r\n无法对其进行禁用删除和其他个性化修改。",
-      "WinXSorted": "为优化排序功能已对部分项目重新编号，\r\n需要重启文件资源管理器应用效果",
       "RestoreDefault": "确认还原为默认菜单项目？",
       "DeleteGroup": "确认永久删除此组及组内所有菜单项目？"
     },

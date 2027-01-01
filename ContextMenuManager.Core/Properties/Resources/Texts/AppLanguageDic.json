@@ -214,7 +214,6 @@
       "UpdateDataInvalid": "The update data is malformed; the latest version could not be read!",
       "OpenWebUrl": "Open the URL?",
       "AuthorityProtection": "This menu registry item may be protected by security software.\r\n It cannot be disabled, deleted, and other personalized modifications.",
-      "WinXSorted": "Some items have been renumbered in order to optimize the sorting function.\r\n You need to restart File Explorer before changes take effect",
       "RestoreDefault": "Confirm to restore to the default menu item.",
       "DeleteGroup": "Are you sure to permanently delete this group and all its menu items?"
     },
