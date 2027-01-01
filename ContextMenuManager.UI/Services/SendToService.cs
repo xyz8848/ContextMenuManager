@@ -206,8 +206,7 @@ namespace ContextMenuManager.UI.Services
                     string guidPath = extensionKey?.GetValue("")?.ToString();
                     if(string.IsNullOrEmpty(guidPath)) return;
                     string regPath = $@"{root.Name}\{guidPath}\DefaultIcon";
-                    RegTrustedInstaller.TakeRegTreeOwnerShip(regPath);
-                    Registry.SetValue(regPath, "", $"{iconPath},{iconIndex}");
+                    RegTrustedInstaller.ExecuteWithFullControl(regPath, () => Registry.SetValue(regPath, "", $"{iconPath},{iconIndex}"));
                 }
             }
         }

@@ -1034,7 +1034,11 @@ namespace ContextMenuManager.UI.Views
             {
                 if(!await AppDialog.ConfirmAsync(AppString.Message.ConfirmDeleteReferenced)) return;
             }
-            if(entry.Kind == ShellEntryKind.Shell || entry.Kind == ShellEntryKind.ShellEx || entry.Kind == ShellEntryKind.Uwp)
+            if(entry.Kind == ShellEntryKind.Uwp)
+            {
+                if(!await AppDialog.ConfirmAsync(AppString.Message.ConfirmHideUwp)) return;
+            }
+            else if(entry.Kind == ShellEntryKind.Shell || entry.Kind == ShellEntryKind.ShellEx)
             {
                 if(AppConfig.AutoBackup)
                 {
@@ -1074,6 +1078,7 @@ namespace ContextMenuManager.UI.Views
                 await AppDialog.AlertAsync(AppString.Message.AuthorityProtection);
                 return;
             }
+            if(entry.Kind == ShellEntryKind.Uwp) ShellRestartService.RequestRestart();
             await ReloadAsync();
         }
 

@@ -1,5 +1,6 @@
 ﻿using Microsoft.Win32;
 using System;
+using System.Security;
 using System.Security.AccessControl;
 
 namespace BluePointLilac.Methods
@@ -152,10 +153,18 @@ namespace BluePointLilac.Methods
             using(root)
             {
                 if(create) return root.CreateSubKey(keyPath, writable);
-                else
+                try
                 {
-                    RegTrustedInstaller.TakeRegTreeOwnerShip(keyPath);
+                    //读取操作直接打开，不做任何权限变更
                     return root.OpenSubKey(keyPath, writable);
+                }
+                catch(Exception ex) when(writable && RegTrustedInstaller.IsAccessDenied(ex))
+                {
+                    //仅在写入被拒绝时临时接管该项权限，打开句柄后立即恢复原所有者与DACL
+                    using(RegTrustedInstaller.OwnershipScope scope = RegTrustedInstaller.TakeOwnership(regPath))
+                    {
+                        return root.OpenSubKey(keyPath, writable);
+                    }
                 }
             }
         }

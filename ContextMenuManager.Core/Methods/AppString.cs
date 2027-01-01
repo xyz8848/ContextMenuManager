@@ -255,6 +255,7 @@ namespace ContextMenuManager.Methods
             public static string ConfirmDeleteReference { get; set; }
             public static string ConfirmDelete { get; set; }
             public static string ConfirmDeleteReferenced { get; set; }
+            public static string ConfirmHideUwp { get; set; }
             public static string CannotAddNewItem { get; set; }
             public static string VistaUnsupportedMulti { get; set; }
             public static string CannotHideSubItem { get; set; }

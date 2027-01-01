@@ -1,20 +1,21 @@
 ﻿using Microsoft.Win32;
 using System;
 using System.Runtime.InteropServices;
+using System.Security;
 using System.Security.AccessControl;
 using System.Security.Principal;
 
 namespace BluePointLilac.Methods
 {
-    /// 获取TrustedInstaller权限注册表项的所有权
-    /// 代码作者：JPBlanc（原作者）、蓝点lilac（转载、修改）
-    /// 代码原文：https://gist.github.com/JPBlanc/ca0e4f1830e4ca18a526#file-write_a_registry_own_by_trustedinstaller-cs
+    /// <summary>临时获取TrustedInstaller保护注册表项权限的工具</summary>
+    /// <remarks>仅在写入操作确实被拒绝时才接管所有权，操作完成后恢复原所有者与DACL，不再永久改写系统键ACL</remarks>
     public class RegTrustedInstaller
     {
         static class NativeMethod
         {
             public const string TakeOwnership = "SeTakeOwnershipPrivilege";
             public const string Restore = "SeRestorePrivilege";
+            private const int ERROR_NOT_ALL_ASSIGNED = 1300;
 
             [StructLayout(LayoutKind.Sequential)]
             public struct LUID
@@ -60,7 +61,7 @@ namespace BluePointLilac.Methods
                 AssignPrimary = 0,
                 /// <summary>复制访问令牌的权利.</summary>
                 Duplicate = 1,
-                /// <summary>向进程附加模拟访问令牌的权限.</summary>
+                /// <summary>向进程附加模拟访问令牌的权利.</summary>
                 Impersonate = 4,
                 /// <summary>查询访问令牌的权利.</summary>
                 Query = 8,
@@ -104,7 +105,7 @@ namespace BluePointLilac.Methods
             [DllImport("advapi32.dll", SetLastError = true)]
             [return: MarshalAs(UnmanagedType.Bool)]
             private static extern bool AdjustTokenPrivileges([In] IntPtr accessTokenHandle, [In] bool disableAllPrivileges,
-                [In] ref TOKEN_PRIVILEGES newState, [In] int bufferLength, [In, Out] ref TOKEN_PRIVILEGES previousState, [In, Out] ref int returnLength);
+                [In] ref TOKEN_PRIVILEGES newState, [In] int bufferLength, [In] IntPtr previousState, [In] IntPtr returnLength);
 
             [DllImport("advapi32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
             [return: MarshalAs(UnmanagedType.Bool)]
@@ -112,132 +113,199 @@ namespace BluePointLilac.Methods
 
             [DllImport("advapi32.dll", SetLastError = true)]
             [return: MarshalAs(UnmanagedType.Bool)]
-            private static extern bool OpenProcessToken([In] IntPtr processHandle, [In] TokenAccessRights desiredAccess, [In, Out] ref IntPtr tokenHandle);
-
-            [DllImport("kernel32.dll", SetLastError = true)]
-            private static extern int GetLastError();
+            private static extern bool OpenProcessToken([In] IntPtr processHandle, [In] TokenAccessRights desiredAccess, out IntPtr tokenHandle);
 
             [DllImport("kernel32.dll", SetLastError = true)]
             private static extern IntPtr GetCurrentProcess();
 
+            [DllImport("kernel32.dll", SetLastError = true)]
+            [return: MarshalAs(UnmanagedType.Bool)]
+            private static extern bool CloseHandle([In] IntPtr hObject);
+
             public static bool TrySetPrivilege(string sPrivilege, bool enablePrivilege)
             {
-                bool blRc;
-                TOKEN_PRIVILEGES newTP = new TOKEN_PRIVILEGES();
-                TOKEN_PRIVILEGES oldTP = new TOKEN_PRIVILEGES();
-                LUID luid = new LUID();
-                int retrunLength = 0;
-                IntPtr processToken = IntPtr.Zero;
-
-                //本地进程令牌恢复
-                blRc = OpenProcessToken(GetCurrentProcess(), TokenAccessRights.AllAccess, ref processToken);
-                if(blRc == false) return false;
-
-                //恢复特权的唯一标识符空间
-                blRc = LookupPrivilegeValue(null, sPrivilege, ref luid);
-                if(blRc == false) return false;
-
-                //建立或取消特权
-                newTP.PrivilegeCount = 1;
-                newTP.Privileges = new LUID_AND_ATTRIBUTES[64];
-                newTP.Privileges[0].Luid = luid;
-
-                if(enablePrivilege) newTP.Privileges[0].Attributes = (int)PrivilegeAttributes.Enabled;
-                else newTP.Privileges[0].Attributes = (int)PrivilegeAttributes.Disabled;
-
-                oldTP.PrivilegeCount = 64;
-                oldTP.Privileges = new LUID_AND_ATTRIBUTES[64];
-                blRc = AdjustTokenPrivileges(processToken, false, ref newTP, 16, ref oldTP, ref retrunLength);
-
-                if(blRc == false) { GetLastError(); return false; }
-                return true;
-            }
-        }
-
-        /// <summary>获取注册表项权限</summary>
-        /// <remarks>将注册表项所有者改为当前管理员用户</remarks>
-        /// <param name="regPath">要获取权限的注册表完整路径</param>
-        public static void TakeRegKeyOwnerShip(string regPath)
-        {
-            if(regPath.IsNullOrWhiteSpace()) return;
-            RegistryKey key = null;
-            WindowsIdentity id = null;
-            //利用试错判断是否有写入权限
-            try { key = RegistryEx.GetRegistryKey(regPath, true); }
-            catch
-            {
+                if(!OpenProcessToken(GetCurrentProcess(), TokenAccessRights.Query | TokenAccessRights.AdjustPrivileges, out IntPtr processToken))
+                    return false;
                 try
                 {
-                    //获取当前用户的ID
-                    id = WindowsIdentity.GetCurrent();
+                    LUID luid = new LUID();
+                    if(!LookupPrivilegeValue(null, sPrivilege, ref luid)) return false;
 
-                    //添加TakeOwnership特权
-                    bool flag = NativeMethod.TrySetPrivilege(NativeMethod.TakeOwnership, true);
-                    if(!flag) throw new PrivilegeNotHeldException(NativeMethod.TakeOwnership);
+                    TOKEN_PRIVILEGES newTP = new TOKEN_PRIVILEGES();
+                    newTP.PrivilegeCount = 1;
+                    newTP.Privileges = new LUID_AND_ATTRIBUTES[64];
+                    newTP.Privileges[0].Luid = luid;
+                    newTP.Privileges[0].Attributes = (int)(enablePrivilege ? PrivilegeAttributes.Enabled : PrivilegeAttributes.Disabled);
 
-                    //添加恢复特权(必须这样做才能更改所有者)
-                    flag = NativeMethod.TrySetPrivilege(NativeMethod.Restore, true);
-                    if(!flag) throw new PrivilegeNotHeldException(NativeMethod.Restore);
-
-                    //打开没有权限的注册表路径
-                    key = RegistryEx.GetRegistryKey(regPath, RegistryKeyPermissionCheck.ReadWriteSubTree, RegistryRights.TakeOwnership);
-
-                    RegistrySecurity security = key.GetAccessControl(AccessControlSections.All);
-
-                    //得到真正所有者
-                    //IdentityReference oldId = security.GetOwner(typeof(SecurityIdentifier));
-                    //SecurityIdentifier siTrustedInstaller = new SecurityIdentifier(oldId.ToString());
-
-                    //使进程用户成为所有者
-                    security.SetOwner(id.User);
-                    key.SetAccessControl(security);
-
-                    //添加完全控制
-                    RegistryAccessRule fullAccess = new RegistryAccessRule(id.User, RegistryRights.FullControl,
-                        InheritanceFlags.ContainerInherit, PropagationFlags.None, AccessControlType.Allow);
-                    security.AddAccessRule(fullAccess);
-                    key.SetAccessControl(security);
-
-                    //注册表操作（写入、删除）
-                    //key.SetValue("temp", "");//示例
-
-                    //恢复原有所有者
-                    //security.SetOwner(siTrustedInstaller);
-                    //key.SetAccessControl(security);
-
-                    //收回原有权利
-                    //security.RemoveAccessRule(fullAccess);
-                    //key.SetAccessControl(security);
-
-                    ///得到真正所有者、注册表操作、恢复原有所有者、收回原有权利，这四部分在原文中没有被注释掉
-                    ///但是如果保留这四部分，会在恢复原有所有者这一步抛出异常，提示没有权限，
-                    ///不过我发现经过上面的操作，虽然无法还原所有者权限，但是已经获取了注册表权限
-                    ///即已经将TrustedInstaller权限更改为当前管理员用户权限，我要的目的已经达到了
+                    if(!AdjustTokenPrivileges(processToken, false, ref newTP, 0, IntPtr.Zero, IntPtr.Zero))
+                        return false;
+                    //返回 true 但 GetLastError 为 ERROR_NOT_ALL_ASSIGNED 说明当前令牌中不存在该特权
+                    return Marshal.GetLastWin32Error() != ERROR_NOT_ALL_ASSIGNED;
                 }
-                catch { }
+                finally
+                {
+                    CloseHandle(processToken);
+                }
             }
-            finally { key?.Close(); id?.Dispose(); }
         }
 
-        /// <summary>获取注册表项及其子项、递归子级子项权限</summary>
-        /// <remarks>将注册表项所有者改为当前管理员用户</remarks>
-        /// <param name="regPath">要获取权限的注册表完整路径</param>
-        public static void TakeRegTreeOwnerShip(string regPath)
+        private static readonly object PrivilegeLock = new object();
+        private static int privilegeRefCount;
+        private static bool takeOwnershipEnabled;
+        private static bool restoreEnabled;
+
+        /// <summary>判断异常是否为权限不足</summary>
+        internal static bool IsAccessDenied(Exception ex)
         {
-            if(regPath.IsNullOrWhiteSpace()) return;
-            TakeRegKeyOwnerShip(regPath);
-            try
+            return ex is UnauthorizedAccessException || ex is SecurityException;
+        }
+
+        private static void AcquirePrivileges()
+        {
+            lock(PrivilegeLock)
             {
-                using(RegistryKey key = RegistryEx.GetRegistryKey(regPath))
+                if(privilegeRefCount == 0)
                 {
-                    if(key == null) return;
-                    foreach(string subKeyName in key.GetSubKeyNames())
+                    if(!NativeMethod.TrySetPrivilege(NativeMethod.TakeOwnership, true))
+                        throw new PrivilegeNotHeldException(NativeMethod.TakeOwnership);
+                    if(!NativeMethod.TrySetPrivilege(NativeMethod.Restore, true))
                     {
-                        TakeRegTreeOwnerShip($@"{key.Name}\{subKeyName}");
+                        NativeMethod.TrySetPrivilege(NativeMethod.TakeOwnership, false);
+                        throw new PrivilegeNotHeldException(NativeMethod.Restore);
                     }
+                    takeOwnershipEnabled = true;
+                    restoreEnabled = true;
+                }
+                privilegeRefCount++;
+            }
+        }
+
+        private static void ReleasePrivileges()
+        {
+            lock(PrivilegeLock)
+            {
+                if(privilegeRefCount <= 0) return;
+                privilegeRefCount--;
+                if(privilegeRefCount > 0) return;
+                if(restoreEnabled)
+                {
+                    NativeMethod.TrySetPrivilege(NativeMethod.Restore, false);
+                    restoreEnabled = false;
+                }
+                if(takeOwnershipEnabled)
+                {
+                    NativeMethod.TrySetPrivilege(NativeMethod.TakeOwnership, false);
+                    takeOwnershipEnabled = false;
                 }
             }
-            catch { }
+        }
+
+        /// <summary>临时接管注册表项所有权的操作范围，Dispose时恢复原所有者与DACL</summary>
+        public sealed class OwnershipScope : IDisposable
+        {
+            private readonly string regPath;
+            private readonly WindowsIdentity identity;
+            private readonly SecurityIdentifier originalOwner;
+            private readonly RegistryAccessRule grantedRule;
+            private bool restored;
+
+            internal OwnershipScope(string regPath, WindowsIdentity identity, SecurityIdentifier originalOwner, RegistryAccessRule grantedRule)
+            {
+                this.regPath = regPath;
+                this.identity = identity;
+                this.originalOwner = originalOwner;
+                this.grantedRule = grantedRule;
+            }
+
+            /// <summary>恢复原所有者与DACL并释放特权，可重复调用</summary>
+            public void Restore()
+            {
+                if(restored) return;
+                restored = true;
+                try
+                {
+                    RegistryRights rights = RegistryRights.TakeOwnership | RegistryRights.ChangePermissions | RegistryRights.ReadPermissions;
+                    using(RegistryKey key = RegistryEx.GetRegistryKey(regPath, RegistryKeyPermissionCheck.ReadWriteSubTree, rights))
+                    {
+                        if(key == null) return;
+                        RegistrySecurity security = key.GetAccessControl(AccessControlSections.Access | AccessControlSections.Owner);
+                        security.RemoveAccessRuleSpecific(grantedRule);
+                        security.SetOwner(originalOwner);
+                        key.SetAccessControl(security);
+                    }
+                }
+                catch { /* 恢复权限失败不影响调用流程 */ }
+                finally
+                {
+                    identity?.Dispose();
+                    ReleasePrivileges();
+                }
+            }
+
+            public void Dispose() => Restore();
+        }
+
+        /// <summary>临时取得指定注册表项的所有权和完全控制权限，Dispose时恢复原权限</summary>
+        /// <remarks>仅作用于目标项本身，不递归修改子项</remarks>
+        public static OwnershipScope TakeOwnership(string regPath)
+        {
+            if(string.IsNullOrWhiteSpace(regPath)) throw new ArgumentException("Registry path is empty.", nameof(regPath));
+            AcquirePrivileges();
+            WindowsIdentity id = null;
+            RegistryKey key = null;
+            try
+            {
+                id = WindowsIdentity.GetCurrent();
+                key = RegistryEx.GetRegistryKey(regPath, RegistryKeyPermissionCheck.ReadWriteSubTree,
+                    RegistryRights.TakeOwnership | RegistryRights.ReadPermissions);
+                if(key == null) throw new InvalidOperationException("Failed to open registry key: " + regPath);
+                RegistrySecurity security = key.GetAccessControl(AccessControlSections.Owner);
+                SecurityIdentifier owner = security.GetOwner(typeof(SecurityIdentifier)) as SecurityIdentifier;
+                if(owner == null) throw new InvalidOperationException("Failed to read registry owner: " + regPath);
+
+                //先成为所有者，才能修改DACL
+                security.SetOwner(id.User);
+                key.SetAccessControl(security);
+                key.Close();
+                key = null;
+
+                key = RegistryEx.GetRegistryKey(regPath, RegistryKeyPermissionCheck.ReadWriteSubTree,
+                    RegistryRights.ChangePermissions | RegistryRights.ReadPermissions);
+                if(key == null) throw new InvalidOperationException("Failed to reopen registry key: " + regPath);
+                security = key.GetAccessControl(AccessControlSections.Access);
+                RegistryAccessRule rule = new RegistryAccessRule(id.User, RegistryRights.FullControl,
+                    InheritanceFlags.None, PropagationFlags.None, AccessControlType.Allow);
+                security.AddAccessRule(rule);
+                key.SetAccessControl(security);
+                return new OwnershipScope(regPath, id, owner, rule);
+            }
+            catch
+            {
+                id?.Dispose();
+                ReleasePrivileges();
+                throw;
+            }
+            finally
+            {
+                key?.Close();
+            }
+        }
+
+        /// <summary>执行注册表写入操作，仅在权限被拒绝时临时接管目标项权限后重试</summary>
+        public static void ExecuteWithFullControl(string regPath, Action action)
+        {
+            if(action == null) throw new ArgumentNullException(nameof(action));
+            try
+            {
+                action();
+            }
+            catch(Exception ex) when(IsAccessDenied(ex))
+            {
+                using(OwnershipScope scope = TakeOwnership(regPath))
+                {
+                    action();
+                }
+            }
         }
     }
 }

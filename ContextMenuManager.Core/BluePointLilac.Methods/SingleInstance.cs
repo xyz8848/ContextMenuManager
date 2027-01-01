@@ -26,12 +26,16 @@ namespace BluePointLilac.Methods
         {
             using(Process current = Process.GetCurrentProcess())
             {
+                string currentPath = GetProcessPath(current) ?? Environment.ProcessPath;
+                if(string.IsNullOrEmpty(currentPath)) return false;
                 foreach(Process process in Process.GetProcessesByName(current.ProcessName))
                 {
                     using(process)
                     {
                         if(process.Id == current.Id) continue;
-                        if(process.MainModule.FileName == current.MainModule.FileName)
+                        string path = GetProcessPath(process);
+                        if(string.IsNullOrEmpty(path)) continue;
+                        if(string.Equals(path, currentPath, StringComparison.OrdinalIgnoreCase))
                         {
                             const int SW_RESTORE = 9;
                             ShowWindowAsync(process.MainWindowHandle, SW_RESTORE);
@@ -41,6 +45,20 @@ namespace BluePointLilac.Methods
                     }
                 }
                 return false;
+            }
+        }
+
+        /// <summary>获取进程主模块路径，跨用户或无权限访问时返回 null</summary>
+        private static string GetProcessPath(Process process)
+        {
+            try
+            {
+                return process.MainModule?.FileName;
+            }
+            catch(Exception ex) when(ex is System.ComponentModel.Win32Exception
+                || ex is InvalidOperationException || ex is NotSupportedException)
+            {
+                return null;
             }
         }
 

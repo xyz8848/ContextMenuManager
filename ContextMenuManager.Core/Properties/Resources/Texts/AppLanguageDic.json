@@ -188,6 +188,7 @@
       "ConfirmDeleteReference": "Are you sure you want to delete this item? \r\n Be careful, all items referencing this item will become invalid!",
       "ConfirmDelete": "Are you sure you want to delete this item?",
       "ConfirmDeleteReferenced": "Are you sure you want to permanently delete this item? \r\n Please note that all items referencing this item will be invalid.",
+      "ConfirmHideUwp": "Hide this menu item? \r\n It will be blocked via Shell Extensions\\Blocked and can be re-enabled at any time.",
       "CannotAddNewItem": "Cannot add! The system limits the maximum number of sub-menu items to 16.",
       "VistaUnsupportedMulti": "Windows Vista does not support multi-level menu!",
       "CannotHideSubItem": "Your version of Windows does not support hiding subitems!",

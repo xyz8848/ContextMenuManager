@@ -443,10 +443,15 @@ namespace ContextMenuManager.UI.Services
 
         public static void SetUwpVisible(Guid guid, bool visible)
         {
-            foreach(string path in GuidBlockedPaths.BlockedPaths)
+            if(visible)
             {
-                if(visible) RegistryEx.DeleteValue(path, guid.ToString("B"));
-                else Registry.SetValue(path, guid.ToString("B"), string.Empty);
+                //取消屏蔽时清理两个可能的历史位置
+                foreach(string path in GuidBlockedPaths.BlockedPaths) RegistryEx.DeleteValue(path, guid.ToString("B"));
+            }
+            else
+            {
+                //与Win11菜单统一，写入当前用户的 Shell Extensions\Blocked 进行屏蔽
+                Win11Menu.SetNewMenuItemBlocked(guid.ToString("B").ToUpperInvariant(), true, GuidInfo.GetText(guid));
             }
         }
 
@@ -922,7 +927,8 @@ namespace ContextMenuManager.UI.Services
             }
             else if(entry.Kind == ShellEntryKind.Uwp)
             {
-                if(!string.IsNullOrEmpty(entry.RegPath)) RegistryEx.DeleteKeyTree(entry.RegPath);
+                //UWP菜单项属于应用包注册，不能删除PackagedCom键，删除等同屏蔽隐藏
+                SetUwpVisible(entry.Guid, false);
             }
         }
 

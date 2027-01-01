@@ -188,6 +188,7 @@
       "ConfirmDeleteReference": "确认是否移除对该项目的引用？",
       "ConfirmDelete": "确认是否删除该项？",
       "ConfirmDeleteReferenced": "确认是否删除此项？\r\n所有引用此项的项目都会失效，请谨慎操作！",
+      "ConfirmHideUwp": "确认隐藏此菜单项？\r\n将通过 Shell Extensions\\Blocked 屏蔽，可随时重新启用恢复。",
       "CannotAddNewItem": "系统限制子菜单数目最多为16，\r\n无法添加更多的子菜单项目！",
       "VistaUnsupportedMulti": "Vista系统不支持多级菜单！",
       "CannotHideSubItem": "你的系统版本太低，不支持隐藏子级菜单！",
