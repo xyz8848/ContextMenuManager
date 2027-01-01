@@ -14,7 +14,7 @@
     <Copyright>Copyright @ 2020-2021 蓝点lilac, 2026 xyz8848</Copyright>
     <Trademark>蓝点lilac, xyz8848</Trademark>
     <LangVersion>latest</LangVersion>
-    <Version>4.0.0</Version>
+    <Version>4.1.0</Version>
     <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
     <ImplicitUsings>disable</ImplicitUsings>
     <Nullable>disable</Nullable>
